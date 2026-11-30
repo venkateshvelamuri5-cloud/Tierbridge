@@ -20,3 +20,6 @@ export const BILLING = {
   payeeName: 'Kasha Tech Solutions',
   whatsapp: '',       // e.g. '9876543210', for upgrade questions
 };
+
+// Length of the free trial a new society gets, shown on the public site.
+export const TRIAL_MONTHS = 3;
