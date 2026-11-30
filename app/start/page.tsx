@@ -1,22 +1,53 @@
 'use client';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import '../site.css';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { db, friendly, must } from '@/lib/supabase';
-import { loginEmail } from '@/lib/config';
-import { slugify } from '@/lib/format';
-import { Logo } from '@/components/Logo';
+import { loginEmail, PRICE_PER_FLAT, TRIAL_MONTHS } from '@/lib/config';
+import { isAutofill, slugify, slugInput } from '@/lib/format';
 import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor } from '@/components/LayoutEditor';
+import { Icon, SiteNav, TRIAL } from '@/components/site/kit';
+
+const STEPS = ['Your building', 'Your society', 'Your account'];
+
+/* A small drawing of a layout: one column per block, one row of windows per floor. */
+function MiniBuilding({ layout }: { layout: Layout }) {
+  return (
+    <div className="st-mini" aria-hidden="true">
+      {layout.blocks.slice(0, 4).map((b, bi) => {
+        const per = Math.min(b.perFloor, 8);
+        const rows = Math.min(b.floors + (b.top ? 1 : 0), 14);
+        return (
+          <div key={bi} className="blk" style={{ gridTemplateColumns: `repeat(${per}, 1fr)` }}>
+            {Array.from({ length: rows * per }, (_, i) => {
+              const row = Math.floor(i / per);
+              const isTop = !!b.top && row === 0;
+              if (isTop && i % per >= Math.min(b.top!.count, per)) return <span key={i} />;
+              return <i key={i} className={(i * 7 + bi * 3) % 5 === 0 ? 'off' : ''} />;
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Start() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(0);
   const [templates, setTemplates] = useState<any[] | null>(null);
   const [tpl, setTpl] = useState<any>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [name, setName] = useState('');
+  const [city, setCity] = useState('Visakhapatnam');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
   const [slugFree, setSlugFree] = useState<boolean | null>(null);
+  const [showPw, setShowPw] = useState(false);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<any[] | null>(null);
   const [err, setErr] = useState('');
@@ -29,32 +60,64 @@ export default function Start() {
     return () => clearTimeout(t);
   }, [q]);
   useEffect(() => {
-    if (!slug) { setSlugFree(null); return; }
-    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: slug })).data), 300);
+    const s = slug.replace(/-+$/, '');
+    if (!s) { setSlugFree(null); return; }
+    setSlugFree(null);
+    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: s })).data), 300);
     return () => clearTimeout(t);
   }, [slug]);
 
   const flats = useMemo(() => (layout ? allNumbers(layout) : []), [layout]);
-  const choose = (t: any) => { setTpl(t); setLayout(clone(t.layout)); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth' }), 50); };
+  const count = flats.length;
+
+  function check(s: number): string {
+    const f = formRef.current ? new FormData(formRef.current) : new FormData();
+    const v = (k: string) => String(f.get(k) || '').trim();
+    if (s >= 0) {
+      if (!layout) return 'Pick the layout closest to your building.';
+      if (duplicates(layout).length) return 'Some flat numbers repeat. Give each block its own prefix.';
+    }
+    if (s >= 1) {
+      if (!name.trim()) return 'Enter your society’s name.';
+      if (!city.trim()) return 'Enter your city.';
+      if (!slug) return 'Choose a sign-in link for your society.';
+      if (slugFree === false) return 'That link is taken. Try adding your area, like sai-residency-mvp.';
+      if (slugFree !== true) return 'Checking the link. Try again in a moment.';
+    }
+    if (s >= 2) {
+      if (!v('flat')) return 'Choose your flat.';
+      if (v('full_name').length < 2) return 'Enter your name.';
+      if (v('phone').replace(/\D/g, '').length < 10) return 'Enter a 10-digit mobile number.';
+      if (v('p1').length < 8) return 'Choose a password of at least 8 characters.';
+      if (v('p1') !== v('p2')) return 'The two passwords don’t match.';
+      if (f.get('agree') !== 'on') return 'Confirm that you’re an owner or committee member of this society.';
+    }
+    return '';
+  }
+
+  function go(to: number) {
+    setErr('');
+    setStep(to);
+    setReached((r) => Math.max(r, to));
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+  function next() {
+    const e = check(step);
+    if (e) { setErr(e); return; }
+    go(step + 1);
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); const f = new FormData(e.currentTarget);
+    e.preventDefault();
+    if (step < 2) { next(); return; }
+    const problem = check(2);
+    if (problem) { setErr(problem); return; }
+    const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) || '').trim();
-    setErr('');
-    if (!layout) { setErr('Pick a building template first.'); return; }
-    if (!name.trim() || !v('city')) { setErr('Enter your society’s name and city.'); return; }
-    if (!slugFree) { setErr('Choose a web address that isn’t taken.'); return; }
-    if (duplicates(layout).length) { setErr('Some flat numbers repeat. Give each block its own prefix.'); return; }
-    if (!v('flat')) { setErr('Choose your flat.'); return; }
-    if (v('full_name').length < 2) { setErr('Enter your name.'); return; }
-    if (v('phone').replace(/\D/g, '').length < 10) { setErr('Enter a 10-digit mobile number.'); return; }
-    if (v('p1').length < 8) { setErr('Choose a password of at least 8 characters.'); return; }
-    if (v('p1') !== v('p2')) { setErr('The two passwords don’t match.'); return; }
-    if (f.get('agree') !== 'on') { setErr('Confirm that you’re an owner or committee member of this society.'); return; }
-    setBusy(true);
+    setErr(''); setBusy(true);
     try {
       const res = must(await db().rpc('self_signup', {
-        p_name: name.trim(), p_slug: slug, p_city: v('city'), p_template: tpl?.id || null, p_layout: layout,
+        p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: city.trim(), p_template: tpl?.id || null, p_layout: layout,
         p_my_flat: v('flat'), p_password: v('p1'), p_full_name: v('full_name'), p_phone: v('phone'), p_email: v('email') || null,
       })) as any[];
       const r = res[0];
@@ -63,56 +126,130 @@ export default function Start() {
     } catch (e2) { setErr(friendly(e2)); setBusy(false); }
   }
 
+  const choose = (t: any) => { setTpl(t); setLayout(clone(t.layout)); setErr(''); };
+
   return (
-    <div className="landing">
-      <div className="topnav"><nav aria-label="Main" className="glass bar"><Link href="/" className="brand"><Logo /> Tierbridge</Link></nav></div>
-      <main className="section stack" style={{ paddingTop: 32 }}>
-        <div><h1>Start your free month</h1><p className="muted" style={{ fontSize: '1.1rem', marginTop: 8, maxWidth: '40rem' }}>Set up your society in a few minutes. Every flat gets its logins, and you become the first admin. Free for 30 days, then {'₹'}50 per flat per year.</p></div>
+    <div className="site">
+      <SiteNav links={false} />
+      <main className="st-main">
+        <div className="st-head">
+          <p className="s-pill"><span className="s-live" /> {TRIAL} · no card needed</p>
+          <h1 style={{ marginTop: 16 }}>Set up your society</h1>
+          <p>Three short steps. Every flat gets its own login and you become the first admin. Free for {TRIAL_MONTHS} months, then ₹{PRICE_PER_FLAT} per flat per year.</p>
+        </div>
 
-        <section className="panel">
-          <h2>Is your society already on Tierbridge?</h2>
-          <label className="field" style={{ marginTop: 12, maxWidth: 480 }}><span className="sr-only">Search</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by society name or city" /></label>
-          {found && found.length > 0 && <ul className="list">{found.map((s) => <li key={s.slug} className="spread"><span><b>{s.name}</b> <span className="small muted">{s.city} · {s.flats} flats</span></span><Link href={`/${s.slug}`}>It’s here: sign in</Link></li>)}</ul>}
-          {found && found.length === 0 && <p className="muted" style={{ marginTop: 8 }}>Not found. Set it up below.</p>}
-        </section>
-
-        <section className="panel">
-          <h2>1. Pick the layout closest to your building</h2>
-          {templates === null ? <p className="muted">Loading…</p> : (
-            <div className="tpl-grid" style={{ marginTop: 12 }}>
-              {templates.map((t) => (
-                <button key={t.id} type="button" className="tpl" aria-pressed={tpl?.id === t.id} onClick={() => choose(t)}>
-                  <b>{t.name}</b><span className="small muted">{t.description}</span><span className="small">{flatCount(t.layout)} flats</span>
+        <div ref={topRef} style={{ scrollMarginTop: 80, minWidth: 0 }}>
+          <ol className="st-progress" aria-label="Steps">
+            {STEPS.map((s, i) => (
+              <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>
+                <button type="button" disabled={i > reached} aria-current={i === step ? 'step' : undefined} onClick={() => go(i)}>
+                  <span className="bar" />{i + 1}. {s}
                 </button>
-              ))}
-            </div>
-          )}
-          {layout && (
-            <details style={{ marginTop: 16 }}>
-              <summary><b>Adjust floors, flats per floor or numbering</b> <span className="muted small">({flatCount(layout)} flats)</span></summary>
-              <div style={{ marginTop: 12 }}><LayoutEditor layout={layout} onChange={setLayout} /></div>
-            </details>
-          )}
-        </section>
+              </li>
+            ))}
+          </ol>
 
-        <section className="panel" id="details">
-          <h2>2. Your society and you</h2>
-          <form onSubmit={submit} noValidate className="form-grid two" style={{ marginTop: 12 }}>
-            <label className="field"><span>Society or apartment name</span><input type="text" value={name} onChange={(e) => { setName(e.target.value); if (!slugEdited) setSlug(slugify(e.target.value)); }} autoComplete="organization" /></label>
-            <label className="field"><span>City</span><input type="text" name="city" defaultValue="Visakhapatnam" autoComplete="address-level2" /></label>
-            <label className="field full"><span>Your society’s web address</span><input type="text" value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} />
-              <small>{slug ? <>Residents will sign in at <b>tierbridge.in/{slug}</b>{slugFree === false ? <span className="err"> · taken, try adding your area</span> : slugFree ? ' · available' : ''}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}</small></label>
-            <label className="field"><span>Your flat</span><select name="flat" defaultValue=""><option value="" disabled>{layout ? 'Choose your flat' : 'Pick a layout first'}</option>{flats.map((n) => <option key={n} value={n}>{n}</option>)}</select><small>You’ll sign in as its owner and become the first admin.</small></label>
-            <label className="field"><span>Your name</span><input type="text" name="full_name" autoComplete="name" /></label>
-            <label className="field"><span>Mobile number</span><input type="tel" name="phone" autoComplete="tel" inputMode="tel" /></label>
-            <label className="field"><span>Email <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span><input type="email" name="email" autoComplete="email" /><small>For trial reminders.</small></label>
-            <label className="field"><span>Choose a password</span><input type="password" name="p1" autoComplete="new-password" minLength={8} /><small>At least 8 characters.</small></label>
-            <label className="field"><span>Type it again</span><input type="password" name="p2" autoComplete="new-password" /></label>
-            <label className="check full"><input type="checkbox" name="agree" /> <span>I’m an owner or committee member of this society. Residents’ names and the numbers they add will be visible to others in the society (admins can change this).</span></label>
-            <p role="alert" className="err full">{err}</p>
-            <div className="full btn-row"><button className="btn primary" type="submit" disabled={busy}>{busy ? 'Setting up…' : `Start the free month${layout ? ` for ${flatCount(layout)} flats` : ''}`}</button><span className="small muted">Prefer us to set it up? <Link href="/#register">Register and we’ll call you.</Link></span></div>
+          <form ref={formRef} onSubmit={submit} noValidate className="st-card">
+            {/* Step 1: building */}
+            <section className="st-step" hidden={step !== 0}>
+              <h2>Which layout is closest to your building?</h2>
+              <p className="s-sub">Pick one now. You can change floors, flats per floor and numbering next.</p>
+              {templates === null ? (
+                <div className="st-tpls">{[0, 1, 2, 3].map((i) => <div key={i} className="st-tpl" style={{ height: 150, opacity: .5 }} />)}</div>
+              ) : (
+                <div className="st-tpls">
+                  {templates.map((t) => (
+                    <button key={t.id} type="button" className="st-tpl" aria-pressed={tpl?.id === t.id} onClick={() => choose(t)}>
+                      <MiniBuilding layout={t.layout} />
+                      <b>{t.name}</b>
+                      {t.description && <small>{t.description}</small>}
+                      <span className="n">{flatCount(t.layout)} flats</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {layout && (
+                <details className="st-adjust">
+                  <summary>Adjust floors, flats per floor or numbering <span className="st-addr">({count} flats)</span></summary>
+                  <LayoutEditor layout={layout} onChange={setLayout} />
+                </details>
+              )}
+            </section>
+
+            {/* Step 2: society */}
+            <section className="st-step" hidden={step !== 1}>
+              <h2>Tell us about your society</h2>
+              <p className="s-sub">Residents will see this name when they sign in.</p>
+              <div className="st-grid">
+                <label className="s-field full"><span>Society or apartment name</span>
+                  <input type="text" value={name} placeholder="e.g. Sai Residency" onChange={(e) => { setName(e.target.value); if (!slugEdited) setSlug(slugify(e.target.value)); }} autoComplete="organization" />
+                </label>
+                <label className="s-field"><span>City</span><input type="text" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" /></label>
+                <label className="s-field"><span>Sign-in link</span>
+                  <input type="text" name="society_link" value={slug} placeholder="sai-residency" onChange={(e) => { if (isAutofill(e)) return; setSlugEdited(true); setSlug(slugInput(e.target.value)); }} onBlur={() => setSlug((x) => x.replace(/-+$/, ''))} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+                </label>
+                <p className="full st-addr" aria-live="polite">
+                  {slug ? <>Residents will sign in at <b>tierbridge.in/{slug}</b>{' '}
+                    {slugFree === true && <span className="st-ok">✓ available</span>}
+                    {slugFree === false && <span className="st-bad">✗ taken, try adding your area</span>}
+                    {slugFree === null && <span>checking…</span>}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}
+                </p>
+              </div>
+            </section>
+
+            {/* Step 3: account */}
+            <section className="st-step" hidden={step !== 2}>
+              <h2>Create your admin login</h2>
+              <p className="s-sub">You’ll sign in as the owner of your flat and become the first admin. You can add more admins later.</p>
+              <div className="st-grid">
+                <label className="s-field"><span>Your flat</span>
+                  <select name="flat" defaultValue=""><option value="" disabled>Choose your flat</option>{flats.map((n) => <option key={n} value={n}>{n}</option>)}</select>
+                </label>
+                <label className="s-field"><span>Your name</span><input type="text" name="full_name" autoComplete="name" /></label>
+                <label className="s-field"><span>Mobile number</span><input type="tel" name="phone" autoComplete="tel" inputMode="tel" placeholder="10 digits" /></label>
+                <label className="s-field"><span>Email <i>(optional)</i></span><input type="email" name="email" autoComplete="email" /><small>For trial reminders.</small></label>
+                <label className="s-field st-pass"><span>Choose a password</span><input type={showPw ? 'text' : 'password'} name="p1" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" />
+                  <button type="button" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>{showPw ? 'Hide' : 'Show'}</button>
+                </label>
+                <label className="s-field"><span>Type it again</span><input type={showPw ? 'text' : 'password'} name="p2" autoComplete="new-password" /></label>
+                <label className="st-check full"><input type="checkbox" name="agree" /> <span>I’m an owner or committee member of this society. Residents’ names and the numbers they add will be visible to others in the society (admins can change this).</span></label>
+              </div>
+            </section>
+
+            <p role="alert" className="s-err" style={{ marginTop: 16 }}>{err}</p>
+            <div className="st-nav">
+              {step > 0 && <button type="button" className="s-btn ghost" onClick={() => go(step - 1)}>Back</button>}
+              {step < 2 ? (
+                <button type="submit" className="s-btn primary big">Continue <Icon name="arrow" size={20} /></button>
+              ) : (
+                <button type="submit" className="s-btn primary big" disabled={busy}>
+                  {busy ? <><span className="st-busy" aria-hidden="true" /> Setting up…</> : `Start free${count ? ` for ${count} flats` : ''}`}
+                </button>
+              )}
+            </div>
           </form>
-        </section>
+        </div>
+
+        <aside className="st-aside">
+          <div className="st-sum" aria-live="polite">
+            <h3>Your society</h3>
+            <p className="name">{name.trim() || 'Not named yet'}</p>
+            <dl>
+              <div><dt>Flats</dt><dd>{count || '–'}</dd></div>
+              <div><dt>City</dt><dd>{city.trim() || '–'}</dd></div>
+              <div><dt>First {TRIAL_MONTHS} months</dt><dd className="free">Free</dd></div>
+              <div><dt>Then, per year</dt><dd>{count ? `₹${(count * PRICE_PER_FLAT).toLocaleString('en-IN')}` : `₹${PRICE_PER_FLAT}/flat`}</dd></div>
+            </dl>
+          </div>
+          <details className="st-find">
+            <summary>Is your society already on Tierbridge?</summary>
+            <label htmlFor="find" className="sr-only">Society name or city</label>
+            <div className="s-search"><Icon name="search" size={18} /><input id="find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Society name or city" /></div>
+            {found && found.length > 0 && <ul>{found.map((s) => <li key={s.slug}><Link href={`/${s.slug}`}><b>{s.name}</b><small>{s.city} · {s.flats} flats · sign in</small></Link></li>)}</ul>}
+            {found && found.length === 0 && <p className="st-help" style={{ marginTop: 10, padding: 0 }}>Not found. Set it up here.</p>}
+          </details>
+          <p className="st-help">Rather we set it up with you? <Link href="/#callback">Ask us to call you.</Link></p>
+        </aside>
       </main>
     </div>
   );

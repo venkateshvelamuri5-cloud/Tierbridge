@@ -10,7 +10,14 @@ export const dateLabel = (d?: string | null) => d ? new Date(String(d).slice(0, 
 export const timeLabel = (t: string) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 export const monthsBetween = (a: string, b: string) => { const out: string[] = []; for (let m = a; m <= b; m = addMonths(m, 1)) out.push(m); return out; };
 export const daysUntil = (iso: string) => Math.ceil((new Date(iso + 'T23:59:59').getTime() - Date.now()) / 86400000);
-export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 60);
+export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+// For a web address the person types: spaces become hyphens, anything else that isn't a-z, 0-9 or a hyphen is dropped.
+// A trailing hyphen is kept so typing "green " then "park" gives "green-park".
+export const slugInput = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-/, '').slice(0, 60);
+// Browsers fill saved addresses into fields without an input type (no keystroke, paste or drop).
+// The sign-in link field must only change when the person types in it, or a saved
+// address like "Flat 401, Kalyan Siddartha" ends up as the society's link.
+export const isAutofill = (e: { nativeEvent: Event }) => !(e.nativeEvent as InputEvent).inputType;
 export const randomPassword = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint32Array(8)); const s = Array.from(r, (x) => a[x % a.length]).join(''); return s.slice(0, 4) + '-' + s.slice(4); };
 export const waLink = (phone: string, text: string) => { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`; };
 export const CATEGORIES = ['Electricity', 'Watchman salary', 'Water', 'Cleaning', 'Repairs', 'Lift', 'Garden', 'Security', 'Miscellaneous'];
