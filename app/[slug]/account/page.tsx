@@ -4,6 +4,7 @@ import { useSociety } from '@/lib/society';
 import { db, must } from '@/lib/supabase';
 import { Empty, useRun, useToast } from '@/components/ui';
 import { PasswordForm } from '@/components/auth';
+import { InstallPanel } from '@/components/InstallApp';
 
 export default function Account() {
   const s = useSociety();
@@ -35,6 +36,7 @@ export default function Account() {
         </section>
         <section className="panel"><h2>Change password</h2><div style={{ marginTop: 12 }}><PasswordForm onDone={() => {}} /></div></section>
       </div>
+      <div style={{ marginTop: 16 }}><InstallPanel /></div>
     </>
   );
 }

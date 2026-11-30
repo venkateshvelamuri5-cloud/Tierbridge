@@ -282,3 +282,10 @@ dialog::backdrop { background: rgba(16, 35, 48, .35); backdrop-filter: blur(4px)
   .mini-building div { height: 38px; font-size: .82rem; }
 }
 @media (max-width: 380px) { .stat-row { grid-template-columns: 1fr; } }
+
+/* add to home screen */
+.note.install { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.note.install > img { border-radius: 10px; flex: none; align-self: flex-start; }
+.install-text { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; }
+.install-steps { margin: 8px 0 0; padding-left: 20px; }
+.install-steps li { margin: 2px 0; }

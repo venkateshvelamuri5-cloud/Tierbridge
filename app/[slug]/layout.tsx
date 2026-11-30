@@ -8,6 +8,7 @@ import { loadSociety, SocietyProvider, useSociety } from '@/lib/society';
 import { CenterCard, PasswordForm, SignIn } from '@/components/auth';
 import { Logo } from '@/components/Logo';
 import { daysUntil, dateLabel } from '@/lib/format';
+import { InstallBanner, usePwa } from '@/components/InstallApp';
 
 type State =
   | { kind: 'loading' }
@@ -37,6 +38,7 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
   }, [slug]);
 
   useEffect(() => { load(); }, [load]);
+  usePwa(slug, state.kind === 'signin' || state.kind === 'other' ? state.name : state.kind === 'ready' ? state.data.society.name : undefined);
 
   const signOut = async () => { await db().auth.signOut(); load(); };
 
@@ -117,6 +119,7 @@ function Shell({ children, onSignOut }: { children: ReactNode; onSignOut: () => 
             Your free trial ends on {dateLabel(s.society.trial_ends_on)} ({left} day{left === 1 ? '' : 's'} left). <Link href={`${base}/settings#plan`}>See how to upgrade</Link>
           </p>
         )}
+        <InstallBanner />
         {children}
       </main>
     </>
