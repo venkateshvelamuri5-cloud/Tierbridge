@@ -59,7 +59,7 @@ export default function NewSociety() {
           <label className="field"><span>City</span><input type="text" name="city" defaultValue="Visakhapatnam" /></label>
           <label className="field"><span>Sign-in link</span><input type="text" name="society_link" value={slug} onChange={(e) => { if (isAutofill(e)) return; setSlugEdited(true); setSlug(slugInput(e.target.value)); }} onBlur={() => setSlug((s) => s.replace(/-+$/, ''))} autoComplete="off" autoCapitalize="none" spellCheck={false} /><small>Residents sign in at tierbridge.in/{slug || 'society-name'}</small></label>
           <label className="field"><span>Monthly maintenance per flat (₹) <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span><input type="number" name="amount" min={1} placeholder="Admins can set it later" /></label>
-          <label className="field"><span>Free trial (days)</span><input type="number" name="days" min={1} max={365} defaultValue={30} /></label>
+          <label className="field"><span>Free trial (days)</span><input type="number" name="days" min={1} max={365} defaultValue={90} /></label>
           <p role="alert" className="err full">{err}</p>
           <div className="full"><button className="btn primary" type="submit" disabled={busy}>Create society with {total} flats</button></div>
         </form>

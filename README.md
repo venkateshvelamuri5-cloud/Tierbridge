@@ -23,12 +23,12 @@ Maintenance tracking for apartment societies, by Kasha Tech Solutions. Residents
 **For the Tierbridge team** (`/admin`)
 
 - Societies: status (trial, paid, read-only), trial end or paid-until dates, logins signed in, payments in the last 30 days, last activity, admins and their phones; filters for trials ending this week and renewals.
-- New society: pick one of 10 building templates (or custom), adjust blocks, floors, flats per floor, numbering and plans, and create it with a 30-day trial. Optionally save the layout as a new template.
+- New society: pick one of 10 building templates (or custom), adjust blocks, floors, flats per floor, numbering and plans, and create it with a 90-day trial. Optionally save the layout as a new template.
 - Society detail: extend the trial, set a custom price (per-flat price, discount, or fixed yearly amount; 1 to 3 years), record a payment, create logins, make owners admins.
 - Registrations from the home page form, with status and notes.
 - Console log of every console action.
 
-**Trial and read-only.** A society is free for 30 days from creation. After the trial, or after a subscription lapses, it becomes read-only: everyone can still see everything, but nothing new can be added until it is paid. Nothing is ever deleted.
+**Trial and read-only.** A society is free for 3 months (90 days) from creation. After the trial, or after a subscription lapses, it becomes read-only: everyone can still see everything, but nothing new can be added until it is paid. Nothing is ever deleted.
 
 ## How it's built
 

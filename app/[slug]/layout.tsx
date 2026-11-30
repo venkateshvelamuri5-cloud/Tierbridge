@@ -112,7 +112,7 @@ function Shell({ children, onSignOut }: { children: ReactNode; onSignOut: () => 
             {s.society.name} is read-only: {s.society.status === 'trial' || s.society.status === 'read_only' ? 'the free trial has ended' : 'the subscription has lapsed'}. Everyone can still see the records, but nothing new can be added. {s.isAdmin ? <Link href={`${base}/settings#plan`}>Upgrade in Settings</Link> : 'Ask an admin to upgrade.'}
           </p>
         )}
-        {s.writable && s.isAdmin && left !== null && left <= 10 && (
+        {s.writable && s.isAdmin && left !== null && left <= 14 && (
           <p className="note warn" style={{ marginBottom: 16 }}>
             Your free trial ends on {dateLabel(s.society.trial_ends_on)} ({left} day{left === 1 ? '' : 's'} left). <Link href={`${base}/settings#plan`}>See how to upgrade</Link>
           </p>

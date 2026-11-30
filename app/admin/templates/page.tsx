@@ -42,7 +42,7 @@ export default function Templates() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Building templates</h1><p className="muted">The layouts societies choose from when they sign up for their free month, and that you use when setting one up. Hidden templates are only offered here in the console.</p></div>
+        <div><h1>Building templates</h1><p className="muted">The layouts societies choose from when they sign up for their free trial, and that you use when setting one up. Hidden templates are only offered here in the console.</p></div>
         <button className="btn primary" onClick={() => { setErr(''); setEdit({ isNew: true, t: { id: '', name: '', description: '', layout: clone(BLANK_LAYOUT), sort: 100, visible: true } }); }}>New template</button>
       </div>
       <section className="panel">
