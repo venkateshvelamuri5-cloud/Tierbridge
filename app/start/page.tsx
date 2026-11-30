@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { db, friendly, must } from '@/lib/supabase';
 import { loginEmail } from '@/lib/config';
-import { slugify } from '@/lib/format';
+import { isAutofill, slugify, slugInput } from '@/lib/format';
 import { Logo } from '@/components/Logo';
 import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor } from '@/components/LayoutEditor';
 
@@ -29,8 +29,9 @@ export default function Start() {
     return () => clearTimeout(t);
   }, [q]);
   useEffect(() => {
-    if (!slug) { setSlugFree(null); return; }
-    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: slug })).data), 300);
+    const s = slug.replace(/-+$/, '');
+    if (!s) { setSlugFree(null); return; }
+    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: s })).data), 300);
     return () => clearTimeout(t);
   }, [slug]);
 
@@ -54,7 +55,7 @@ export default function Start() {
     setBusy(true);
     try {
       const res = must(await db().rpc('self_signup', {
-        p_name: name.trim(), p_slug: slug, p_city: v('city'), p_template: tpl?.id || null, p_layout: layout,
+        p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: v('city'), p_template: tpl?.id || null, p_layout: layout,
         p_my_flat: v('flat'), p_password: v('p1'), p_full_name: v('full_name'), p_phone: v('phone'), p_email: v('email') || null,
       })) as any[];
       const r = res[0];
@@ -100,7 +101,7 @@ export default function Start() {
           <form onSubmit={submit} noValidate className="form-grid two" style={{ marginTop: 12 }}>
             <label className="field"><span>Society or apartment name</span><input type="text" value={name} onChange={(e) => { setName(e.target.value); if (!slugEdited) setSlug(slugify(e.target.value)); }} autoComplete="organization" /></label>
             <label className="field"><span>City</span><input type="text" name="city" defaultValue="Visakhapatnam" autoComplete="address-level2" /></label>
-            <label className="field full"><span>Your society’s web address</span><input type="text" value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} />
+            <label className="field full"><span>Your society’s sign-in link</span><input type="text" name="society_link" value={slug} onChange={(e) => { if (isAutofill(e)) return; setSlugEdited(true); setSlug(slugInput(e.target.value)); }} onBlur={() => setSlug((s) => s.replace(/-+$/, ''))} autoComplete="off" autoCapitalize="none" spellCheck={false} />
               <small>{slug ? <>Residents will sign in at <b>tierbridge.in/{slug}</b>{slugFree === false ? <span className="err"> · taken, try adding your area</span> : slugFree ? ' · available' : ''}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}</small></label>
             <label className="field"><span>Your flat</span><select name="flat" defaultValue=""><option value="" disabled>{layout ? 'Choose your flat' : 'Pick a layout first'}</option>{flats.map((n) => <option key={n} value={n}>{n}</option>)}</select><small>You’ll sign in as its owner and become the first admin.</small></label>
             <label className="field"><span>Your name</span><input type="text" name="full_name" autoComplete="name" /></label>

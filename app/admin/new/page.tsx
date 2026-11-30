@@ -2,7 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { db, friendly, must } from '@/lib/supabase';
-import { slugify } from '@/lib/format';
+import { isAutofill, slugify, slugInput } from '@/lib/format';
 import { useRun, useToast } from '@/components/ui';
 import { BLANK_LAYOUT, clone, duplicates, flatCount, Layout, LayoutEditor } from '@/components/LayoutEditor';
 
@@ -57,7 +57,7 @@ export default function NewSociety() {
         <form onSubmit={create} noValidate className="form-grid two" style={{ marginTop: 12 }}>
           <label className="field"><span>Society name</span><input type="text" value={name} onChange={(e) => { setName(e.target.value); if (!slugEdited) setSlug(slugify(e.target.value)); }} /></label>
           <label className="field"><span>City</span><input type="text" name="city" defaultValue="Visakhapatnam" /></label>
-          <label className="field"><span>Web address</span><input type="text" value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase()); }} /><small>Residents sign in at tierbridge.in/{slug || 'society-name'}</small></label>
+          <label className="field"><span>Sign-in link</span><input type="text" name="society_link" value={slug} onChange={(e) => { if (isAutofill(e)) return; setSlugEdited(true); setSlug(slugInput(e.target.value)); }} onBlur={() => setSlug((s) => s.replace(/-+$/, ''))} autoComplete="off" autoCapitalize="none" spellCheck={false} /><small>Residents sign in at tierbridge.in/{slug || 'society-name'}</small></label>
           <label className="field"><span>Monthly maintenance per flat (₹) <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></span><input type="number" name="amount" min={1} placeholder="Admins can set it later" /></label>
           <label className="field"><span>Free trial (days)</span><input type="number" name="days" min={1} max={365} defaultValue={30} /></label>
           <p role="alert" className="err full">{err}</p>
