@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { db, friendly, must } from '@/lib/supabase';
 import { loginEmail, PRICE_PER_FLAT, TRIAL_MONTHS } from '@/lib/config';
-import { slugify } from '@/lib/format';
+import { isAutofill, slugify, slugInput } from '@/lib/format';
 import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor } from '@/components/LayoutEditor';
 import { Icon, SiteNav, TRIAL } from '@/components/site/kit';
 
@@ -60,9 +60,10 @@ export default function Start() {
     return () => clearTimeout(t);
   }, [q]);
   useEffect(() => {
-    if (!slug) { setSlugFree(null); return; }
+    const s = slug.replace(/-+$/, '');
+    if (!s) { setSlugFree(null); return; }
     setSlugFree(null);
-    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: slug })).data), 300);
+    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: s })).data), 300);
     return () => clearTimeout(t);
   }, [slug]);
 
@@ -79,9 +80,9 @@ export default function Start() {
     if (s >= 1) {
       if (!name.trim()) return 'Enter your society’s name.';
       if (!city.trim()) return 'Enter your city.';
-      if (!slug) return 'Choose a web address for your society.';
-      if (slugFree === false) return 'That web address is taken. Try adding your area, like sai-residency-mvp.';
-      if (slugFree !== true) return 'Checking the web address. Try again in a moment.';
+      if (!slug) return 'Choose a sign-in link for your society.';
+      if (slugFree === false) return 'That link is taken. Try adding your area, like sai-residency-mvp.';
+      if (slugFree !== true) return 'Checking the link. Try again in a moment.';
     }
     if (s >= 2) {
       if (!v('flat')) return 'Choose your flat.';
@@ -116,7 +117,7 @@ export default function Start() {
     setErr(''); setBusy(true);
     try {
       const res = must(await db().rpc('self_signup', {
-        p_name: name.trim(), p_slug: slug, p_city: city.trim(), p_template: tpl?.id || null, p_layout: layout,
+        p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: city.trim(), p_template: tpl?.id || null, p_layout: layout,
         p_my_flat: v('flat'), p_password: v('p1'), p_full_name: v('full_name'), p_phone: v('phone'), p_email: v('email') || null,
       })) as any[];
       const r = res[0];
@@ -184,8 +185,8 @@ export default function Start() {
                   <input type="text" value={name} placeholder="e.g. Sai Residency" onChange={(e) => { setName(e.target.value); if (!slugEdited) setSlug(slugify(e.target.value)); }} autoComplete="organization" />
                 </label>
                 <label className="s-field"><span>City</span><input type="text" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" /></label>
-                <label className="s-field"><span>Web address</span>
-                  <input type="text" value={slug} placeholder="sai-residency" onChange={(e) => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} autoCapitalize="none" spellCheck={false} />
+                <label className="s-field"><span>Sign-in link</span>
+                  <input type="text" name="society_link" value={slug} placeholder="sai-residency" onChange={(e) => { if (isAutofill(e)) return; setSlugEdited(true); setSlug(slugInput(e.target.value)); }} onBlur={() => setSlug((x) => x.replace(/-+$/, ''))} autoComplete="off" autoCapitalize="none" spellCheck={false} />
                 </label>
                 <p className="full st-addr" aria-live="polite">
                   {slug ? <>Residents will sign in at <b>tierbridge.in/{slug}</b>{' '}
