@@ -61,7 +61,7 @@ export function SetupChecklist({ firstVisit }: { firstVisit: boolean }) {
   return (
     <section className="panel" style={{ marginBottom: 16 }}>
       <div className="spread">
-        <h2>{firstVisit ? `Welcome to Tierbridge. Your free month runs until ${dateLabel(s.society.trial_ends_on)}.` : 'Finish setting up your society'}</h2>
+        <h2>{firstVisit ? `Welcome to Tierbridge. Your 3-month free trial runs until ${dateLabel(s.society.trial_ends_on)}.` : 'Finish setting up your society'}</h2>
         {readyToInvite && <button className="btn small" onClick={hide}>Hide</button>}
       </div>
       <p className="muted" style={{ marginTop: 6 }}>Set up payments first, so residents can pay as soon as they sign in.</p>
