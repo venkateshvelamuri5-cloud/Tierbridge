@@ -4,6 +4,7 @@ import { useSociety, Resident } from '@/lib/society';
 import { db, must } from '@/lib/supabase';
 import { randomPassword, waLink } from '@/lib/format';
 import { useSetup } from '@/components/SetupChecklist';
+import { ShareWelcomeAgain } from '@/components/ShareWelcome';
 import { Modal, useRun, useToast } from '@/components/ui';
 
 export default function Residents() {
@@ -56,7 +57,10 @@ export default function Residents() {
     <>
       <div className="page-head">
         <div><h1>Residents</h1><p className="muted">Owners and tenants of every flat{s.society.phone_visibility === 'all' ? ', with the phone numbers they’ve shared' : ''}. {s.society.phone_visibility === 'admins' && !adm ? 'Phone numbers are visible to admins only.' : ''}</p></div>
-        {adm && pending > 0 && <label className="check"><input type="checkbox" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} /> Only flats not signed in yet ({pending} logins)</label>}
+        <div className="btn-row">
+          {adm && pending > 0 && <label className="check"><input type="checkbox" checked={onlyPending} onChange={(e) => setOnlyPending(e.target.checked)} /> Only flats not signed in yet ({pending} logins)</label>}
+          <ShareWelcomeAgain />
+        </div>
       </div>
       {adm && s.writable && missing > 0 && (
         <section className="panel">
