@@ -44,6 +44,18 @@ Maintenance tracking for apartment societies, by Kasha Tech Solutions. Residents
 3. **Billing details:** set `BILLING.upiId` and `BILLING.whatsapp` in `lib/config.ts` so society admins see how to pay.
 4. **Vercel:** import the repo (framework Next.js, no environment variables needed) and deploy.
 
+## Payment alerts (optional)
+
+Admins can turn on **Payment alerts** (My account, or the prompt on Payments). When a resident marks a payment, the admin's phone gets a notification; tapping it opens that payment with Verify and Mark not paid. On iPhone this works from the home screen app (iOS 16.4 or later).
+
+To switch it on for the deployment:
+
+1. **Database:** run `supabase/migrations/005_payment_alerts.sql`, then the one-time `insert into tb.push_settings ...` at the bottom of that file with your site address (`https://<your-site>/api/push`) and a long random secret.
+2. **Vercel:** make a key pair with `npx web-push generate-vapid-keys` (or any VAPID key generator), then add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (public key), `VAPID_PRIVATE_KEY` (private key) and `PUSH_HOOK_SECRET` (the same secret as in step 1), and redeploy. Until these are set, the alert options stay hidden.
+3. On a phone, sign in as an admin, turn alerts on in My account and tap **Send a test alert**.
+
+Until step 1 is done nothing is sent, and a push problem never stops a payment from being saved.
+
 ## Development
 
 ```

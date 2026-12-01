@@ -5,6 +5,7 @@ import { db, must } from '@/lib/supabase';
 import { Empty, useRun, useToast } from '@/components/ui';
 import { PasswordForm } from '@/components/auth';
 import { InstallPanel } from '@/components/InstallApp';
+import { PaymentAlertsPanel } from '@/components/PaymentAlerts';
 
 export default function Account() {
   const s = useSociety();
@@ -18,7 +19,7 @@ export default function Account() {
     if (phone && phone.replace(/\D/g, '').length < 10) { toast('Enter a 10-digit mobile number.', true); return; }
     await run(async () => {
       must(await db().from('members').update({ full_name: String(f.get('full_name') || '').trim() || null, phone: phone || null }).eq('user_id', me!.user_id));
-      toast('Details saved'); await s.refresh();
+      toast('Details saved'); await s.refresh('me', 'residents', 'names');
     });
   }
   return (
@@ -36,7 +37,7 @@ export default function Account() {
         </section>
         <section className="panel"><h2>Change password</h2><div style={{ marginTop: 12 }}><PasswordForm onDone={() => {}} /></div></section>
       </div>
-      <div style={{ marginTop: 16 }}><InstallPanel /></div>
+      <div className="grid-2" style={{ marginTop: 16 }}><InstallPanel /><PaymentAlertsPanel /></div>
     </>
   );
 }

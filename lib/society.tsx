@@ -19,7 +19,8 @@ type Data = {
 };
 
 type Ctx = Data & {
-  refresh: () => Promise<void>;
+  /** Reloads the given pieces, or everything when none are named. */
+  refresh: (...parts: Part[]) => Promise<void>;
   month: string; setMonth: (m: string) => void;
   isAdmin: boolean; writable: boolean;
   unitById: (id: string) => Unit | undefined;
@@ -42,32 +43,59 @@ export const useSociety = () => { const c = useContext(SocietyCtx); if (!c) thro
 export const counts = (p: any) => !!p && (p.status === 'marked' || p.status === 'verified');
 export const sum = (arr: any[], k = 'amount') => arr.reduce((a, x) => a + Number(x[k] || 0), 0);
 
-export async function loadSociety(slug: string, userId: string): Promise<Data> {
+// Each piece of a society's data, loaded on its own so that after a change only the
+// pieces it touched are fetched again (verifying a payment reloads payments, not all ten).
+const pieces = (sid: string, userId: string) => {
   const c = db();
-  const soc = must(await c.from('societies').select('*').eq('slug', slug).maybeSingle()) as Society | null;
-  if (!soc) throw new Error('not-member');
-  const sid = soc.id;
-  const [me, plat, units, blocks, plans, rates, payments, expenses, residents, names] = await Promise.all([
-    c.from('members').select('*').eq('user_id', userId).eq('society_id', sid).maybeSingle().then(must),
-    c.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle().then(must),
-    c.from('units').select('*').eq('society_id', sid).order('floor').order('number').then(must),
-    c.from('blocks').select('*').eq('society_id', sid).order('sort').then(must),
-    c.from('unit_plans').select('*').eq('society_id', sid).order('name').then(must),
-    c.from('rates').select('*').eq('society_id', sid).order('effective_from').then(must),
-    c.from('payments').select('*').eq('society_id', sid).then(must),
-    c.from('expenses').select('*').eq('society_id', sid).order('spent_on', { ascending: false }).then(must),
-    c.rpc('directory', { p_society: sid }).then(must),
-    c.rpc('names', { p_society: sid }).then(must),
-  ]);
-  const nameMap: Record<string, string> = {};
-  (names as any[]).forEach((n) => { nameMap[n.user_id] = n.label; });
-  return { society: soc, me: me as Member | null, isPlatform: !!plat, units: units as Unit[], blocks: blocks as any[], plans: plans as any[], rates: rates as any[], payments: payments as any[], expenses: expenses as any[], residents: residents as Resident[], names: nameMap };
+  return {
+    society: () => c.from('societies').select('*').eq('id', sid).maybeSingle().then(must),
+    me: () => c.from('members').select('*').eq('user_id', userId).eq('society_id', sid).maybeSingle().then(must),
+    isPlatform: () => c.from('platform_admins').select('user_id').eq('user_id', userId).maybeSingle().then(must).then((r) => !!r),
+    units: () => c.from('units').select('*').eq('society_id', sid).order('floor').order('number').then(must),
+    blocks: () => c.from('blocks').select('*').eq('society_id', sid).order('sort').then(must),
+    plans: () => c.from('unit_plans').select('*').eq('society_id', sid).order('name').then(must),
+    rates: () => c.from('rates').select('*').eq('society_id', sid).order('effective_from').then(must),
+    payments: () => c.from('payments').select('*').eq('society_id', sid).then(must),
+    expenses: () => c.from('expenses').select('*').eq('society_id', sid).order('spent_on', { ascending: false }).then(must),
+    residents: () => c.rpc('directory', { p_society: sid }).then(must),
+    names: () => c.rpc('names', { p_society: sid }).then(must).then((rows: any) => {
+      const map: Record<string, string> = {};
+      (rows as any[]).forEach((n) => { map[n.user_id] = n.label; });
+      return map;
+    }),
+  } as Record<keyof Data, () => Promise<any>>;
+};
+export type Part = keyof Data;
+
+async function loadParts(sid: string, userId: string, parts: Part[]): Promise<Partial<Data>> {
+  const all = pieces(sid, userId);
+  const values = await Promise.all(parts.map((k) => all[k]()));
+  return Object.fromEntries(parts.map((k, i) => [k, values[i]])) as Partial<Data>;
+}
+
+// `societyId` is passed when it is already known (from the public lookup), so every
+// query runs at once instead of first waiting for the society row.
+export async function loadSociety(slug: string, userId: string, societyId?: string): Promise<Data> {
+  let sid = societyId;
+  if (!sid) {
+    const row = must(await db().from('societies').select('id').eq('slug', slug).maybeSingle()) as { id: string } | null;
+    if (!row) throw new Error('not-member');
+    sid = row.id;
+  }
+  const data = await loadParts(sid, userId, Object.keys(pieces(sid, userId)) as Part[]);
+  if (!data.society) throw new Error('not-member');
+  return data as Data;
 }
 
 export function SocietyProvider({ initial, userId, children }: { initial: Data; userId: string; children: ReactNode }) {
   const [data, setData] = useState<Data>(initial);
   const [month, setMonth] = useState(thisMonth());
-  const refresh = useCallback(async () => { setData(await loadSociety(initial.society.slug, userId)); }, [initial.society.slug, userId]);
+  const sid = initial.society.id;
+  const refresh = useCallback(async (...parts: Part[]) => {
+    if (!parts.length) { setData(await loadSociety(initial.society.slug, userId, sid)); return; }
+    const fresh = await loadParts(sid, userId, parts);
+    setData((d) => ({ ...d, ...fresh }));
+  }, [initial.society.slug, userId, sid]);
   useEffect(() => { setData(initial); }, [initial]);
 
   const value = useMemo<Ctx>(() => {

@@ -36,7 +36,7 @@ export function PayForm({ unitId, months, selected, asAdmin, existing, onDone }:
       if (prev) must(await db().from('payments').update(row).eq('id', prev.id));
       else must(await db().from('payments').insert(row));
       toast(asAdmin ? 'Payment saved' : `Marked ${monthLabel(month)} as paid`);
-      await s.refresh(); onDone?.();
+      await s.refresh('payments'); onDone?.();
     });
   }
 
