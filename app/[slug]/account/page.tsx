@@ -19,7 +19,7 @@ export default function Account() {
     if (phone && phone.replace(/\D/g, '').length < 10) { toast('Enter a 10-digit mobile number.', true); return; }
     await run(async () => {
       must(await db().from('members').update({ full_name: String(f.get('full_name') || '').trim() || null, phone: phone || null }).eq('user_id', me!.user_id));
-      toast('Details saved'); await s.refresh();
+      toast('Details saved'); await s.refresh('me', 'residents', 'names');
     });
   }
   return (

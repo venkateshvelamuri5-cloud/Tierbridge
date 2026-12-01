@@ -22,7 +22,7 @@ export default function Payments() {
     if (!id) return;
     setReviewId(id);
     window.history.replaceState(null, '', window.location.pathname);
-    if (!s.payments.some((p) => p.id === id)) s.refresh().catch(() => {});
+    if (!s.payments.some((p) => p.id === id)) s.refresh('payments').catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (review && review.month !== m) s.setMonth(review.month); }, [review, m, s]);
@@ -35,13 +35,13 @@ export default function Payments() {
   };
 
   async function verify(id: string) {
-    await run(async () => { must(await db().from('payments').update({ status: 'verified', review_note: null }).eq('id', id)); toast('Payment verified'); closeReview(); await s.refresh(); });
+    await run(async () => { must(await db().from('payments').update({ status: 'verified', review_note: null }).eq('id', id)); toast('Payment verified'); closeReview(); await s.refresh('payments'); });
   }
   async function doReject(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const why = String(new FormData(e.currentTarget).get('why') || '').trim();
     if (!why) { toast('Add a short reason so the flat knows what to fix.', true); return; }
-    await run(async () => { must(await db().from('payments').update({ status: 'rejected', review_note: why }).eq('id', reject.id)); setReject(null); closeReview(); toast('Marked as not paid'); await s.refresh(); });
+    await run(async () => { must(await db().from('payments').update({ status: 'rejected', review_note: why }).eq('id', reject.id)); setReject(null); closeReview(); toast('Marked as not paid'); await s.refresh('payments'); });
   }
 
   return (
