@@ -19,7 +19,7 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 const snapshot = () => (installed ? 'installed' : deferred ? 'ready' : 'none');
 
 type Platform = 'standalone' | 'ios' | 'other';
-function detect(): Platform {
+export function detect(): Platform {
   const nav = navigator as Navigator & { standalone?: boolean };
   if (window.matchMedia('(display-mode: standalone)').matches || nav.standalone) return 'standalone';
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -43,7 +43,15 @@ export function usePwa(slug: string, name?: string) {
     upsert('meta[name="mobile-web-app-capable"]', 'meta', { name: 'mobile-web-app-capable', content: 'yes' });
     upsert('meta[name="apple-mobile-web-app-status-bar-style"]', 'meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'default' });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-    return () => { document.head.querySelectorAll('[data-tb-pwa]').forEach((el) => el.remove()); };
+    // Opening a payment alert while the app is already open (browsers without client.navigate).
+    const onMsg = (e: MessageEvent) => {
+      const url = e.data?.type === 'tb-open' ? String(e.data.url || '') : '';
+      if (url && new URL(url, location.href).origin === location.origin) location.assign(url);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    // Ask the browser to keep this site's storage (and so the sign-in) even when the phone is low on space.
+    if (detect() === 'standalone') navigator.storage?.persist?.().catch(() => {});
+    return () => { navigator.serviceWorker?.removeEventListener('message', onMsg); document.head.querySelectorAll('[data-tb-pwa]').forEach((el) => el.remove()); };
   }, [slug]);
   useEffect(() => {
     if (name) upsert('meta[name="apple-mobile-web-app-title"]', 'meta', { name: 'apple-mobile-web-app-title', content: name.length <= 12 ? name : 'Tierbridge' });

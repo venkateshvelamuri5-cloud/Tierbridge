@@ -46,7 +46,15 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
   useEffect(() => { load(); }, [load]);
   usePwa(slug, state.kind === 'signin' || state.kind === 'other' ? state.name : state.kind === 'ready' ? state.data.society.name : undefined);
 
-  const signOut = async () => { await db().auth.signOut(); load(); };
+  // Signs out this device only. A global sign-out would also sign the admin out of the
+  // home screen app on their phone whenever they signed out on a laptop.
+  const signOut = async () => {
+    try {
+      const sub = await (await navigator.serviceWorker?.getRegistration('/'))?.pushManager?.getSubscription();
+      if (sub) { await db().rpc('push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    } catch {}
+    await db().auth.signOut({ scope: 'local' }); load();
+  };
 
   if (state.kind === 'loading') return <p className="empty" style={{ paddingTop: 80 }}>Loading…</p>;
   if (state.kind === 'missing') return (
