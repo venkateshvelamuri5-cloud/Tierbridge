@@ -2,7 +2,8 @@
 import './site.css';
 import { useEffect, useState, FormEvent } from 'react';
 import Link from 'next/link';
-import { db, friendly } from '@/lib/supabase';
+import { publicDb, friendly } from '@/lib/supabase';
+import { FindSociety } from '@/components/site/FindSociety';
 import { PRICE_PER_FLAT, TRIAL_MONTHS } from '@/lib/config';
 import { HeroScene } from '@/components/site/HeroScene';
 import { Icon, Reveal, SiteFooter, SiteNav, TRIAL } from '@/components/site/kit';
@@ -68,19 +69,8 @@ export default function Landing() {
   const [mode, setMode] = useState<'before' | 'after'>('after');
   const [aud, setAud] = useState<keyof typeof AUDIENCE>('treasurer');
   const [flats, setFlats] = useState(24);
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<any[] | null>(null);
   const [form, setForm] = useState<{ done?: any; error?: string; busy?: boolean }>({});
   const [dock, setDock] = useState(false);
-
-  useEffect(() => {
-    if (q.trim().length < 2) { setResults(null); return; }
-    const t = setTimeout(async () => {
-      const { data } = await db().rpc('search_societies', { q: q.trim() });
-      setResults(data || []);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q]);
 
   // The phone-only "Start free" bar appears once the hero button has scrolled away.
   useEffect(() => {
@@ -97,7 +87,7 @@ export default function Landing() {
     if (!data.society_name || !data.city || !data.flats || !data.name || !data.mobile) { setForm({ error: 'Fill in the society name, city, number of flats, your name and mobile number.' }); return; }
     if (data.mobile.replace(/\D/g, '').length < 10) { setForm({ error: 'Enter a 10-digit mobile number.' }); return; }
     setForm({ busy: true });
-    const { error } = await db().from('leads').insert(data);
+    const { error } = await publicDb().from('leads').insert(data);
     if (error) { setForm({ error: friendly(error) }); return; }
     setForm({ done: data });
   }
@@ -108,6 +98,11 @@ export default function Landing() {
   return (
     <div className="site">
       <SiteNav />
+
+      {/* Find my society: first thing on the page, for residents who forgot their society's link */}
+      <section className="s-findbar" id="find" aria-label="Find my society">
+        <div className="s-wrap"><FindSociety /></div>
+      </section>
 
       {/* Hero */}
       <section className="s-hero">
@@ -233,31 +228,10 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Find society + callback */}
-      <section className="s-sec" id="find">
-        <div className="s-wrap s-duo">
-          <Reveal className="s-card">
-            <span className="s-card-ic"><Icon name="search" /></span>
-            <h2>Already on Tierbridge?</h2>
-            <p className="s-sub">Find your society to sign in.</p>
-            <label htmlFor="society-search" className="sr-only">Society name or city</label>
-            <div className="s-search">
-              <Icon name="search" size={20} />
-              <input id="society-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Society name or city" autoComplete="off" />
-            </div>
-            {results && results.length > 0 && (
-              <ul className="s-results">
-                {results.map((r) => (
-                  <li key={r.slug}>
-                    <Link href={`/${r.slug}`}><span><b>{r.name}</b><small>{r.city} · {r.flats} flats</small></span><span className="s-go">Sign in <Icon name="arrow" size={18} /></span></Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {results && results.length === 0 && <p className="s-empty">Not on Tierbridge yet. <Link href="/start">Set it up free</Link> or ask us to call you.</p>}
-          </Reveal>
-
-          <Reveal className="s-card" id="callback" delay={120}>
+      {/* Callback */}
+      <section className="s-sec" id="setup-help">
+        <div className="s-wrap s-solo">
+          <Reveal className="s-card" id="callback">
             <span className="s-card-ic"><Icon name="phone" /></span>
             <h2>Rather we set it up?</h2>
             <p className="s-sub">Leave your number and we’ll call you to set it up together. The {TRIAL_MONTHS} free months still apply.</p>

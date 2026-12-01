@@ -3,23 +3,26 @@ import '../site.css';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { db, friendly, must } from '@/lib/supabase';
+import { db, friendly, must, publicDb } from '@/lib/supabase';
 import { loginEmail, PRICE_PER_FLAT, TRIAL_MONTHS } from '@/lib/config';
 import { isAutofill, slugify, slugInput } from '@/lib/format';
-import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor } from '@/components/LayoutEditor';
+import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor, numbersFor } from '@/components/LayoutEditor';
+import { BUILT_IN_TEMPLATES } from '@/lib/templates';
 import { Icon, SiteNav, TRIAL } from '@/components/site/kit';
+import { FindSociety } from '@/components/site/FindSociety';
 
 const STEPS = ['Your building', 'Your society', 'Your account'];
 
-/* A small drawing of a layout: one column per block, one row of windows per floor. */
+/* A small drawing of a layout: one tower per block, one row of windows per floor. */
 function MiniBuilding({ layout }: { layout: Layout }) {
+  const blocks = layout.blocks.slice(0, 4);
   return (
     <div className="st-mini" aria-hidden="true">
-      {layout.blocks.slice(0, 4).map((b, bi) => {
-        const per = Math.min(b.perFloor, 8);
-        const rows = Math.min(b.floors + (b.top ? 1 : 0), 14);
+      {blocks.map((b, bi) => {
+        const per = Math.max(1, Math.min(b.perFloor, 8));
+        const rows = Math.max(1, Math.min(b.floors + (b.top ? 1 : 0), 14));
         return (
-          <div key={bi} className="blk" style={{ gridTemplateColumns: `repeat(${per}, 1fr)` }}>
+          <div key={bi} className="blk" style={{ gridTemplateColumns: `repeat(${per}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`, height: `${Math.min(100, 34 + rows * 9)}%`, maxWidth: per * 14 + (per - 1) * 2 }}>
             {Array.from({ length: rows * per }, (_, i) => {
               const row = Math.floor(i / per);
               const isTop = !!b.top && row === 0;
@@ -33,10 +36,43 @@ function MiniBuilding({ layout }: { layout: Layout }) {
   );
 }
 
+/* The chosen layout, floor by floor, with every flat number, so people can check it matches their building. */
+function LayoutPreview({ layout }: { layout: Layout }) {
+  return (
+    <div className="st-preview">
+      {layout.blocks.map((b, bi) => {
+        const nums = numbersFor(b);
+        const floors: { label: string; flats: string[] }[] = [];
+        for (let f = b.start; f < b.start + b.floors; f++) {
+          const i = (f - b.start) * b.perFloor;
+          floors.push({ label: f === 0 ? 'G' : `F${f}`, flats: nums.slice(i, i + b.perFloor) });
+        }
+        if (b.top) floors.push({ label: `F${b.top.floor}`, flats: nums.slice(b.floors * b.perFloor) });
+        return (
+          <figure key={bi} className="st-tower">
+            {layout.blocks.length > 1 && <figcaption>{b.name}</figcaption>}
+            <div className="st-floors">
+              {floors.reverse().map((fl) => (
+                <div key={fl.label} className="st-floor">
+                  <span className="fno">{fl.label}</span>
+                  {fl.flats.map((n) => <span key={n} className="flat">{n}</span>)}
+                </div>
+              ))}
+              {b.start > 0 && <div className="st-floor stilt"><span className="fno">P</span><span className="park">Parking</span></div>}
+            </div>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Start() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [builtIn, setBuiltIn] = useState(false);
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
   const [templates, setTemplates] = useState<any[] | null>(null);
@@ -47,23 +83,27 @@ export default function Start() {
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
   const [slugFree, setSlugFree] = useState<boolean | null>(null);
+  const [slugCheckFailed, setSlugCheckFailed] = useState(false);
   const [showPw, setShowPw] = useState(false);
-  const [q, setQ] = useState('');
-  const [found, setFound] = useState<any[] | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { db().rpc('public_templates').then(({ data }) => setTemplates(data || [])); }, []);
   useEffect(() => {
-    if (q.trim().length < 2) { setFound(null); return; }
-    const t = setTimeout(async () => setFound((await db().rpc('search_societies', { q: q.trim() })).data || []), 250);
-    return () => clearTimeout(t);
-  }, [q]);
+    // If the list can't be loaded, fall back to the built-in layouts so sign-up still works.
+    publicDb().rpc('public_templates').then(({ data, error }) => {
+      if (error || !data?.length) { if (error) console.error(error); setBuiltIn(true); setTemplates(BUILT_IN_TEMPLATES); }
+      else setTemplates(data);
+    }, () => { setBuiltIn(true); setTemplates(BUILT_IN_TEMPLATES); });
+  }, []);
   useEffect(() => {
     const s = slug.replace(/-+$/, '');
     if (!s) { setSlugFree(null); return; }
-    setSlugFree(null);
-    const t = setTimeout(async () => setSlugFree(!!(await db().rpc('slug_available', { p_slug: s })).data), 300);
+    setSlugFree(null); setSlugCheckFailed(false);
+    const t = setTimeout(async () => {
+      const { data, error } = await publicDb().rpc('slug_available', { p_slug: s });
+      setSlugFree(error ? null : !!data);
+      if (error) setSlugCheckFailed(true);
+    }, 300);
     return () => clearTimeout(t);
   }, [slug]);
 
@@ -82,6 +122,7 @@ export default function Start() {
       if (!city.trim()) return 'Enter your city.';
       if (!slug) return 'Choose a sign-in link for your society.';
       if (slugFree === false) return 'That link is taken. Try adding your area, like sai-residency-mvp.';
+      if (slugCheckFailed) return 'Could not check the link. Check your connection and try again.';
       if (slugFree !== true) return 'Checking the link. Try again in a moment.';
     }
     if (s >= 2) {
@@ -116,17 +157,23 @@ export default function Start() {
     const v = (k: string) => String(f.get(k) || '').trim();
     setErr(''); setBusy(true);
     try {
-      const res = must(await db().rpc('self_signup', {
-        p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: city.trim(), p_template: tpl?.id || null, p_layout: layout,
+      const res = must(await publicDb().rpc('self_signup', {
+        p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: city.trim(), p_template: (!builtIn && tpl?.id) || null, p_layout: layout,
         p_my_flat: v('flat'), p_password: v('p1'), p_full_name: v('full_name'), p_phone: v('phone'), p_email: v('email') || null,
       })) as any[];
       const r = res[0];
+      // Sign out any old session in this browser first, so the new admin login replaces it cleanly.
+      await db().auth.signOut({ scope: 'local' }).catch(() => {});
       must(await db().auth.signInWithPassword({ email: loginEmail(r.slug, r.login_id), password: v('p1') }) as any);
       router.push(`/${r.slug}?welcome=1`);
     } catch (e2) { setErr(friendly(e2)); setBusy(false); }
   }
 
-  const choose = (t: any) => { setTpl(t); setLayout(clone(t.layout)); setErr(''); };
+  const choose = (t: any) => {
+    setTpl(t); setLayout(clone(t.layout)); setErr('');
+    // On a phone the drawing of the chosen building is below the list, so bring it into view.
+    requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  };
 
   return (
     <div className="site">
@@ -155,7 +202,7 @@ export default function Start() {
               <h2>Which layout is closest to your building?</h2>
               <p className="s-sub">Pick one now. You can change floors, flats per floor and numbering next.</p>
               {templates === null ? (
-                <div className="st-tpls">{[0, 1, 2, 3].map((i) => <div key={i} className="st-tpl" style={{ height: 150, opacity: .5 }} />)}</div>
+                <div className="st-tpls" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="st-tpl" style={{ height: 150, opacity: .5 }} />)}</div>
               ) : (
                 <div className="st-tpls">
                   {templates.map((t) => (
@@ -169,10 +216,15 @@ export default function Start() {
                 </div>
               )}
               {layout && (
-                <details className="st-adjust">
-                  <summary>Adjust floors, flats per floor or numbering <span className="st-addr">({count} flats)</span></summary>
-                  <LayoutEditor layout={layout} onChange={setLayout} />
-                </details>
+                <div ref={previewRef} className="st-chosen" style={{ scrollMarginTop: 16 }} aria-live="polite">
+                  <h3>Your building: {count} flat{count === 1 ? '' : 's'}{tpl?.name ? <small> · based on {tpl.name}</small> : null}</h3>
+                  <p className="s-sub">Check the flat numbers. Change anything that doesn’t match below.</p>
+                  <LayoutPreview layout={layout} />
+                  <details className="st-adjust">
+                    <summary>Adjust floors, flats per floor or numbering</summary>
+                    <LayoutEditor layout={layout} onChange={setLayout} />
+                  </details>
+                </div>
               )}
             </section>
 
@@ -192,7 +244,8 @@ export default function Start() {
                   {slug ? <>Residents will sign in at <b>tierbridge.in/{slug}</b>{' '}
                     {slugFree === true && <span className="st-ok">✓ available</span>}
                     {slugFree === false && <span className="st-bad">✗ taken, try adding your area</span>}
-                    {slugFree === null && <span>checking…</span>}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}
+                    {slugFree === null && !slugCheckFailed && <span>checking…</span>}
+                    {slugCheckFailed && <span className="st-bad">couldn’t check, try again</span>}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}
                 </p>
               </div>
             </section>
@@ -243,10 +296,7 @@ export default function Start() {
           </div>
           <details className="st-find">
             <summary>Is your society already on Tierbridge?</summary>
-            <label htmlFor="find" className="sr-only">Society name or city</label>
-            <div className="s-search"><Icon name="search" size={18} /><input id="find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Society name or city" /></div>
-            {found && found.length > 0 && <ul>{found.map((s) => <li key={s.slug}><Link href={`/${s.slug}`}><b>{s.name}</b><small>{s.city} · {s.flats} flats · sign in</small></Link></li>)}</ul>}
-            {found && found.length === 0 && <p className="st-help" style={{ marginTop: 10, padding: 0 }}>Not found. Set it up here.</p>}
+            <div style={{ marginTop: 12 }}><FindSociety compact /></div>
           </details>
           <p className="st-help">Rather we set it up with you? <Link href="/#callback">Ask us to call you.</Link></p>
         </aside>
