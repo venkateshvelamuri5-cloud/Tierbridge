@@ -1,34 +1,20 @@
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/config';
+import { appShortName, societyNameFor } from '@/lib/appName';
 
-// One installable app per society: the home screen icon opens straight to
-// that society's sign-in / dashboard, never the marketing home page.
+// One installable app per society, named after it: the home screen icon opens
+// straight to that society's sign-in / dashboard, never the marketing home page.
 export const revalidate = 3600;
-
-async function societyName(slug: string): Promise<string | null> {
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/society_public`, {
-      method: 'POST',
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json', 'Content-Profile': 'tb', 'Accept-Profile': 'tb' },
-      body: JSON.stringify({ p_slug: slug }),
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) return null;
-    const rows = await res.json();
-    return rows?.[0]?.name || null;
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(_req: Request, { params }: { params: { slug: string } }) {
   const slug = params.slug.toLowerCase();
   if (!/^[a-z0-9-]{1,64}$/.test(slug)) return new Response('Not found', { status: 404 });
-  const name = (await societyName(slug)) || 'Tierbridge';
+  const found = await societyNameFor(slug);
+  if (found === undefined) return new Response('Not found', { status: 404 });
+  const name = found || 'Tierbridge';
   const manifest = {
     id: `/${slug}`,
-    name: name === 'Tierbridge' ? 'Tierbridge' : `${name} · Tierbridge`,
-    short_name: name.length <= 12 ? name : 'Tierbridge',
-    description: `Maintenance payments, expenses and notices for ${name}.`,
+    name,
+    short_name: appShortName(name),
+    description: `Maintenance payments, expenses and notices for ${name}, on Tierbridge.`,
     start_url: `/${slug}?source=homescreen`,
     scope: `/${slug}`,
     display: 'standalone',
@@ -43,6 +29,6 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
     ],
   };
   return new Response(JSON.stringify(manifest), {
-    headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': found ? 'public, max-age=3600' : 'no-store' },
   });
 }
