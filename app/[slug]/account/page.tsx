@@ -36,7 +36,7 @@ export default function Account() {
         </section>
         <section className="panel"><h2>Change password</h2><div style={{ marginTop: 12 }}><PasswordForm onDone={() => {}} /></div></section>
       </div>
-      <div style={{ marginTop: 16 }}><InstallPanel /></div>
+      <div style={{ marginTop: 16 }}><InstallPanel name={s.society.name} /></div>
     </>
   );
 }

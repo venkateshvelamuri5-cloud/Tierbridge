@@ -15,8 +15,8 @@ export function CenterCard({ children }: { children: ReactNode }) {
   return <div className="center"><div className="glass card stack">{children}</div></div>;
 }
 
-export function SignIn({ title, subtitle, hint, toEmail, onSignedIn }: {
-  title: string; subtitle: string; hint: string; toEmail: (id: string) => string; onSignedIn: () => void;
+export function SignIn({ title, subtitle, hint, toEmail, onSignedIn, extra }: {
+  title: string; subtitle: string; hint: string; toEmail: (id: string) => string; onSignedIn: () => void; extra?: ReactNode;
 }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,6 +42,7 @@ export function SignIn({ title, subtitle, hint, toEmail, onSignedIn }: {
         <button className="btn primary" type="submit" disabled={busy}>Sign in</button>
       </form>
       <p className="small muted">Forgot your password? Ask one of your society’s admins to reset it.</p>
+      {extra}
     </CenterCard>
   );
 }

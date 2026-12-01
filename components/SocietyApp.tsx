@@ -8,7 +8,7 @@ import { loadSociety, SocietyProvider, useSociety } from '@/lib/society';
 import { CenterCard, PasswordForm, SignIn } from '@/components/auth';
 import { Logo } from '@/components/Logo';
 import { daysUntil, dateLabel } from '@/lib/format';
-import { InstallBanner, usePwa } from '@/components/InstallApp';
+import { InstallButton, InstallCard, usePwa } from '@/components/InstallApp';
 
 type State =
   | { kind: 'loading' }
@@ -48,7 +48,7 @@ export default function SocietyApp({ children, slug: rawSlug }: { children: Reac
   }, [slug]);
 
   useEffect(() => { load(); }, [load]);
-  usePwa(slug, state.kind === 'signin' || state.kind === 'other' ? state.name : state.kind === 'ready' ? state.data.society.name : undefined);
+  usePwa();
 
   const signOut = async () => { await db().auth.signOut(); load(); };
 
@@ -62,7 +62,8 @@ export default function SocietyApp({ children, slug: rawSlug }: { children: Reac
   );
   if (state.kind === 'signin') return (
     <SignIn title={state.name} subtitle="Sign in to see payments, expenses and notices for your building."
-      hint="Your flat number, then -owner or -tenant." toEmail={(id) => loginEmail(slug, id)} onSignedIn={load} />
+      hint="Your flat number, then -owner or -tenant." toEmail={(id) => loginEmail(slug, id)} onSignedIn={load}
+      extra={<InstallCard name={state.name} compact />} />
   );
   if (state.kind === 'other') return (
     <CenterCard><h1>{state.name}</h1><p className="muted">You’re signed in with a login from another society. Sign out to sign in here.</p>
@@ -110,7 +111,10 @@ function Shell({ children, onSignOut }: { children: ReactNode; onSignOut: () => 
         <div className="glass bar">
           <Link href={base} className="brand"><Logo /> <span>{s.society.name}<br /><small>on Tierbridge</small></span></Link>
           <div className="who"><b>{me?.full_name || me?.login_id || 'Tierbridge'}</b><br /><span className="muted">{role}</span></div>
-          <button className="btn small" onClick={onSignOut}>Sign out</button>
+          <div className="btn-row">
+            <InstallButton name={s.society.name} />
+            <button className="btn small" onClick={onSignOut}>Sign out</button>
+          </div>
         </div>
       </header>
       <nav className="tabs" aria-label="Sections">
@@ -133,7 +137,7 @@ function Shell({ children, onSignOut }: { children: ReactNode; onSignOut: () => 
             Your free trial ends on {dateLabel(s.society.trial_ends_on)} ({left} day{left === 1 ? '' : 's'} left). <Link href={`${base}/settings#plan`}>See how to upgrade</Link>
           </p>
         )}
-        <InstallBanner />
+        {path === base && <InstallCard name={s.society.name} />}
         {children}
       </main>
     </>

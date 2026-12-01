@@ -253,6 +253,8 @@ dialog::backdrop { background: rgba(16, 35, 48, .35); backdrop-filter: blur(4px)
 /* add to home screen */
 .note.install { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
 .note.install > img { border-radius: 10px; flex: none; align-self: flex-start; }
+.note.install.compact { margin: 4px 0 0; }
+.install-btn svg, .note.install .btn svg { flex: none; }
 .install-text { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; }
 .install-steps { margin: 8px 0 0; padding-left: 20px; }
 .install-steps li { margin: 2px 0; }
