@@ -32,10 +32,10 @@ function SettingsInner() {
       const existing = s.rates.find((r) => r.effective_from === eff && (r.plan_id || '') === plan);
       if (existing) must(await db().from('rates').update({ amount }).eq('id', existing.id));
       else must(await db().from('rates').insert({ society_id: st.id, effective_from: eff, amount, plan_id: plan || null }));
-      toast(`Maintenance set to ${inr(amount)} from ${monthLabel(eff)}`); form.reset(); await s.refresh();
+      toast(`Maintenance set to ${inr(amount)} from ${monthLabel(eff)}`); form.reset(); await s.refresh('rates');
     });
   }
-  const removeRate = (id: string) => run(async () => { must(await db().from('rates').delete().eq('id', id)); toast('Removed'); await s.refresh(); });
+  const removeRate = (id: string) => run(async () => { must(await db().from('rates').delete().eq('id', id)); toast('Removed'); await s.refresh('rates'); });
 
   async function saveSettings(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget);
@@ -52,13 +52,13 @@ function SettingsInner() {
         due_day: Math.min(28, Math.max(1, Number(f.get('due_day')) || 10)), phone_visibility: String(f.get('phone_visibility')),
       };
       if (path) row.qr_path = path; else if (f.get('clear_qr') === 'on') row.qr_path = null;
-      must(await db().from('societies').update(row).eq('id', st.id)); toast('Settings saved'); await s.refresh();
+      must(await db().from('societies').update(row).eq('id', st.id)); toast('Settings saved'); await s.refresh('society', 'residents');
     });
   }
   async function addPlan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = e.currentTarget; const f = new FormData(form);
     const name = String(f.get('name') || '').trim(); if (!name) return;
-    await run(async () => { must(await db().from('unit_plans').insert({ society_id: st.id, name, area_sqft: Number(f.get('area')) || null })); form.reset(); toast('Plan added'); await s.refresh(); });
+    await run(async () => { must(await db().from('unit_plans').insert({ society_id: st.id, name, area_sqft: Number(f.get('area')) || null })); form.reset(); toast('Plan added'); await s.refresh('plans'); });
   }
 
   const flats = s.units.length;
