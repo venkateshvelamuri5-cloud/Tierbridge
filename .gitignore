@@ -1,8 +1,11 @@
-node_modules/
-.next/
+.DS_Store
 .env
 .env.local
+.next
+.next/
 .vercel
-.DS_Store
-tsconfig.tsbuildinfo
 next-env.d.ts
+node_modules
+node_modules/
+supabase/.temp
+tsconfig.tsbuildinfo

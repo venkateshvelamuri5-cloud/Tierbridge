@@ -169,7 +169,24 @@
 .s-calc-out b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .s-calc-out div:first-child b { color: var(--s-good); }
 
+/* find my society */
+.s-findbar { position: relative; z-index: 2; padding: 6px 0 8px; }
+.s-find { background: #FFFFFF; border: 1px solid var(--s-line); border-radius: 24px; padding: 18px 20px; box-shadow: var(--s-shadow); }
+.s-find-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.02rem; margin-bottom: 10px; color: var(--s-ink); }
+.s-find-label .s-icon { color: var(--s-brand); }
+.s-find-hint { margin: 8px 2px 0; color: var(--s-ink-2); font-size: .88rem; }
+.s-find-busy { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--s-line); border-top-color: var(--s-brand); animation: s-spin .8s linear infinite; flex: 0 0 auto; }
+@keyframes s-spin { to { transform: rotate(360deg); } }
+@media (min-width: 901px) {
+  .s-findbar .s-find { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: center; }
+  .s-findbar .s-find-label { margin: 0; }
+  .s-findbar .s-find-hint, .s-findbar .s-find > div[aria-live] { grid-column: 2; }
+}
+
 /* find + callback */
+.s-solo { max-width: 680px; }
+.s-find.compact { padding: 0; border: 0; box-shadow: none; }
+.s-find.compact .s-find-label { display: none; }
 .s-duo { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; align-items: start; }
 .s-card { background: #FFFFFF; border-radius: 30px; padding: 32px; box-shadow: var(--s-shadow); border: 1px solid var(--s-line); }
 .s-card h2 { font-size: clamp(1.5rem, 3vw, 1.9rem); }
@@ -301,10 +318,21 @@
 .st-tpl b { font-size: 1rem; padding-right: 28px; }
 .st-tpl small { color: var(--s-ink-2); font-size: .85rem; line-height: 1.4; }
 .st-tpl .n { font-weight: 700; font-size: .85rem; color: var(--s-brand); }
-.st-mini { display: flex; gap: 5px; align-items: flex-end; height: 74px; padding: 8px; border-radius: 12px; background: linear-gradient(180deg, #2A4153, var(--s-night)); }
-.st-mini .blk { display: grid; gap: 2px; flex: 1; min-width: 0; align-content: end; }
-.st-mini i { display: block; height: 5px; border-radius: 1.5px; background: var(--s-sun); opacity: .9; }
+.st-mini { display: flex; gap: 6px; align-items: flex-end; justify-content: center; height: 74px; padding: 8px 8px 0; border-radius: 12px; background: linear-gradient(180deg, #2A4153, var(--s-night)); overflow: hidden; }
+.st-mini .blk { display: grid; gap: 2px; flex: 1; min-width: 0; padding: 3px 3px 0; border-radius: 3px 3px 0 0; background: #4A6175; }
+.st-mini i { display: block; min-height: 2px; border-radius: 1.5px; background: var(--s-sun); opacity: .9; }
 .st-mini i.off { background: #3D5568; }
+.st-chosen { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--s-line); }
+.st-chosen h3 { font-size: 1.15rem; }
+.st-chosen h3 small { font-weight: 500; color: var(--s-ink-2); font-size: .9rem; }
+.st-preview { display: flex; gap: 14px; overflow-x: auto; padding: 14px 2px 6px; align-items: flex-end; }
+.st-tower { margin: 0; flex: 0 0 auto; }
+.st-tower figcaption { font-weight: 700; font-size: .85rem; margin-bottom: 6px; }
+.st-floors { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, #2A4153, var(--s-night)); max-height: 360px; overflow-y: auto; }
+.st-floor { display: flex; gap: 4px; align-items: center; }
+.st-floor .fno { width: 26px; flex: 0 0 26px; color: #C6D2DD; font-size: .7rem; font-weight: 600; text-align: center; }
+.st-floor .flat { min-width: 44px; padding: 5px 6px; border-radius: 6px; background: var(--s-sun); color: #1B2B36; font-size: .78rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.st-floor.stilt .park { flex: 1; padding: 4px 8px; border-radius: 6px; border: 1px dashed #5B7285; color: #C6D2DD; font-size: .72rem; text-align: center; }
 .st-adjust { margin-top: 18px; border-radius: 18px; background: var(--s-bg); padding: 4px 16px; }
 .st-adjust summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
 .st-adjust[open] { padding-bottom: 16px; }

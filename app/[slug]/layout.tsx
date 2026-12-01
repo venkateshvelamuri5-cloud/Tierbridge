@@ -2,7 +2,7 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { db } from '@/lib/supabase';
+import { db, isAuthError, publicDb } from '@/lib/supabase';
 import { loginEmail } from '@/lib/config';
 import { loadSociety, SocietyProvider, useSociety } from '@/lib/society';
 import { CenterCard, PasswordForm, SignIn } from '@/components/auth';
@@ -13,6 +13,7 @@ import { InstallBanner, usePwa } from '@/components/InstallApp';
 type State =
   | { kind: 'loading' }
   | { kind: 'missing' }
+  | { kind: 'offline' }
   | { kind: 'signin'; name: string }
   | { kind: 'other'; name: string }
   | { kind: 'password'; userId: string; loginId: string }
@@ -24,7 +25,10 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
 
   const load = useCallback(async () => {
     const c = db();
-    const pub = (await c.rpc('society_public', { p_slug: slug })).data?.[0];
+    // Looked up without the saved session, so an expired sign-in can't hide the society.
+    const { data: pubRows, error: pubErr } = await publicDb().rpc('society_public', { p_slug: slug });
+    if (pubErr) { setState({ kind: 'offline' }); return; }
+    const pub = pubRows?.[0];
     if (!pub) { setState({ kind: 'missing' }); return; }
     const { data: { session } } = await c.auth.getSession();
     if (!session) { setState({ kind: 'signin', name: pub.name }); return; }
@@ -32,8 +36,10 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
       const data = await loadSociety(slug, session.user.id);
       if (data.me?.must_change_password) { setState({ kind: 'password', userId: session.user.id, loginId: data.me.login_id }); return; }
       setState({ kind: 'ready', data, userId: session.user.id });
-    } catch {
-      setState({ kind: 'other', name: pub.name });
+    } catch (e) {
+      // A sign-in the server no longer accepts: forget it and ask to sign in again.
+      if (isAuthError(e)) { await c.auth.signOut({ scope: 'local' }).catch(() => {}); setState({ kind: 'signin', name: pub.name }); return; }
+      setState((e as any)?.message === 'not-member' ? { kind: 'other', name: pub.name } : { kind: 'offline' });
     }
   }, [slug]);
 
@@ -45,6 +51,10 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
   if (state.kind === 'loading') return <p className="empty" style={{ paddingTop: 80 }}>Loading…</p>;
   if (state.kind === 'missing') return (
     <CenterCard><h1>No society here</h1><p className="muted">There’s no society at this address. Check the link, or search from the <Link href="/">Tierbridge home page</Link>.</p></CenterCard>
+  );
+  if (state.kind === 'offline') return (
+    <CenterCard><h1>Couldn’t load</h1><p className="muted">We couldn’t reach Tierbridge. Check your connection and try again.</p>
+      <button className="btn primary" onClick={() => { setState({ kind: 'loading' }); load(); }}>Try again</button></CenterCard>
   );
   if (state.kind === 'signin') return (
     <SignIn title={state.name} subtitle="Sign in to see payments, expenses and notices for your building."

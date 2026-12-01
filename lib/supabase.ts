@@ -14,6 +14,23 @@ export function db() {
   return client;
 }
 
+// For public pages (sign-up, society search, the sign-in screen). It never sends the
+// visitor's saved session, so an old or broken sign-in in this browser can't make
+// public lookups fail (which used to leave the sign-up layouts empty).
+let anon: SupabaseClient<any, 'tb', any> | null = null;
+export function publicDb() {
+  if (!anon) {
+    anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      db: { schema: 'tb' },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'tierbridge-public' },
+    });
+  }
+  return anon;
+}
+
+// True when the server rejected the saved sign-in (expired, revoked or from an old key).
+export const isAuthError = (e: any) => /JWT|jwt|Invalid Refresh Token|refresh_token|401|PGRST30/.test(`${e?.message || ''} ${e?.code || ''} ${e?.status || ''}`);
+
 export function must<T>(res: { data: T; error: any }): T {
   if (res.error) throw res.error;
   return res.data;
@@ -25,6 +42,7 @@ export function friendly(e: any): string {
   if (/payments_check/.test(m)) return 'Enter the UTR or reference number (at least 6 characters) for UPI and bank payments.';
   if (/duplicate key/.test(m)) return 'That already exists.';
   if (/row-level security/i.test(m)) return 'You are not allowed to do that.';
+  if (/JWT expired|invalid JWT|Invalid Refresh Token/i.test(m)) return 'Your sign-in has expired. Sign out and sign in again.';
   if (/Failed to fetch/i.test(m)) return 'Could not reach the server. Check your connection and try again.';
   return m;
 }

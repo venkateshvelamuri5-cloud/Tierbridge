@@ -51,7 +51,7 @@ export function SiteNav({ links = true }: { links?: boolean }) {
               <a href="/#how">How it works</a>
               <a href="/#pricing">Pricing</a>
               <a href="/#faq">Questions</a>
-              <a href="/#find">Sign in</a>
+              <a href="/#find">Find my society</a>
             </div>
             <Link href="/start" className="s-btn primary s-nav-cta">Start free</Link>
             <button type="button" className="s-burger" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="s-links" onClick={() => setOpen(!open)}>
