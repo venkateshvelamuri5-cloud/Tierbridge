@@ -22,17 +22,17 @@ export default function Residents() {
   const missing = s.units.length * 2 - s.residents.length;
   const pending = s.residents.filter((r) => r.active && !r.signed_in).length;
 
-  const toggleTenant = (unitId: string, has: boolean) => run(async () => { must(await db().from('units').update({ has_tenant: !has }).eq('id', unitId)); toast('Saved'); await s.refresh(); });
-  const setPlan = (unitId: string, planId: string) => run(async () => { must(await db().from('units').update({ plan_id: planId || null }).eq('id', unitId)); toast('Plan updated'); await s.refresh(); });
-  const toggleAdmin = (r: Resident) => run(async () => { must(await db().from('members').update({ is_admin: !r.is_admin }).eq('user_id', r.user_id)); toast(r.is_admin ? 'Admin role removed' : `${r.login_id} is now an admin`); await s.refresh(); });
-  const toggleActive = (r: Resident) => run(async () => { must(await db().from('members').update({ active: !r.active }).eq('user_id', r.user_id)); toast(r.active ? 'Login turned off' : 'Login turned on'); await s.refresh(); });
+  const toggleTenant = (unitId: string, has: boolean) => run(async () => { must(await db().from('units').update({ has_tenant: !has }).eq('id', unitId)); toast('Saved'); await s.refresh('units'); });
+  const setPlan = (unitId: string, planId: string) => run(async () => { must(await db().from('units').update({ plan_id: planId || null }).eq('id', unitId)); toast('Plan updated'); await s.refresh('units'); });
+  const toggleAdmin = (r: Resident) => run(async () => { must(await db().from('members').update({ is_admin: !r.is_admin }).eq('user_id', r.user_id)); toast(r.is_admin ? 'Admin role removed' : `${r.login_id} is now an admin`); await s.refresh('residents', 'me'); });
+  const toggleActive = (r: Resident) => run(async () => { must(await db().from('members').update({ active: !r.active }).eq('user_id', r.user_id)); toast(r.active ? 'Login turned off' : 'Login turned on'); await s.refresh('residents', 'me'); });
   async function createLogins() {
-    await run(async () => { const rows = must(await db().rpc('create_logins', { p_society: s.society.id, p_mode: mode })) as any[]; setCreated(rows); await s.refresh(); });
+    await run(async () => { const rows = must(await db().rpc('create_logins', { p_society: s.society.id, p_mode: mode })) as any[]; setCreated(rows); await s.refresh('residents', 'names'); });
   }
   async function doReset(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const pw = String(new FormData(e.currentTarget).get('pw') || '');
     if (pw.length < 8) { toast('Use at least 8 characters.', true); return; }
-    await run(async () => { must(await db().rpc('reset_password', { p_user: reset!.user_id, p_password: pw })); setResetDone({ login: reset!.login_id, pw }); setReset(null); await s.refresh(); });
+    await run(async () => { must(await db().rpc('reset_password', { p_user: reset!.user_id, p_password: pw })); setResetDone({ login: reset!.login_id, pw }); setReset(null); await s.refresh('residents'); });
   }
   function downloadSheet(rows: any[]) {
     const lines = [['Login ID', 'Flat', 'Role', 'Temporary password'], ...rows.map((r) => [r.login_id, r.unit_number, r.role, r.temp_password])];

@@ -21,13 +21,13 @@ export default function Payments() {
   };
 
   async function verify(id: string) {
-    await run(async () => { must(await db().from('payments').update({ status: 'verified', review_note: null }).eq('id', id)); toast('Payment verified'); await s.refresh(); });
+    await run(async () => { must(await db().from('payments').update({ status: 'verified', review_note: null }).eq('id', id)); toast('Payment verified'); await s.refresh('payments'); });
   }
   async function doReject(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const why = String(new FormData(e.currentTarget).get('why') || '').trim();
     if (!why) { toast('Add a short reason so the flat knows what to fix.', true); return; }
-    await run(async () => { must(await db().from('payments').update({ status: 'rejected', review_note: why }).eq('id', reject.id)); setReject(null); toast('Marked as not paid'); await s.refresh(); });
+    await run(async () => { must(await db().from('payments').update({ status: 'rejected', review_note: why }).eq('id', reject.id)); setReject(null); toast('Marked as not paid'); await s.refresh('payments'); });
   }
 
   return (

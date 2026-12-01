@@ -31,14 +31,14 @@ export default function Expenses() {
       if (bill) row.bill_path = bill;
       if (editing) must(await db().from('expenses').update(row).eq('id', ex.id)); else must(await db().from('expenses').insert(row));
       setForm({ open: false }); toast(editing ? 'Expense updated' : adm ? 'Expense added' : 'Sent to the admins for approval');
-      s.setMonth(monthOf(row.spent_on)); await s.refresh();
+      s.setMonth(monthOf(row.spent_on)); await s.refresh('expenses');
     });
   }
-  async function approve(id: string) { await run(async () => { must(await db().from('expenses').update({ status: 'approved', review_note: null }).eq('id', id)); toast('Expense approved'); await s.refresh(); }); }
+  async function approve(id: string) { await run(async () => { must(await db().from('expenses').update({ status: 'approved', review_note: null }).eq('id', id)); toast('Expense approved'); await s.refresh('expenses'); }); }
   async function doReject(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const why = String(new FormData(e.currentTarget).get('why') || '').trim();
     if (!why) { toast('Add a reason.', true); return; }
-    await run(async () => { must(await db().from('expenses').update({ status: 'rejected', review_note: why }).eq('id', rej.id)); setRej(null); toast('Expense rejected'); await s.refresh(); });
+    await run(async () => { must(await db().from('expenses').update({ status: 'rejected', review_note: why }).eq('id', rej.id)); setRej(null); toast('Expense rejected'); await s.refresh('expenses'); });
   }
 
   const Row = ({ e, actions }: { e: any; actions?: React.ReactNode }) => (
