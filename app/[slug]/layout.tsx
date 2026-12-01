@@ -2,7 +2,7 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { db, isAuthError, publicDb } from '@/lib/supabase';
+import { db, isAuthError, publicRpc } from '@/lib/supabase';
 import { loginEmail } from '@/lib/config';
 import { loadSociety, SocietyProvider, useSociety } from '@/lib/society';
 import { CenterCard, PasswordForm, SignIn } from '@/components/auth';
@@ -26,7 +26,7 @@ export default function SocietyLayout({ children, params }: { children: ReactNod
   const load = useCallback(async () => {
     const c = db();
     // Looked up without the saved session, so an expired sign-in can't hide the society.
-    const { data: pubRows, error: pubErr } = await publicDb().rpc('society_public', { p_slug: slug });
+    const { data: pubRows, error: pubErr } = await publicRpc('society_public', { p_slug: slug });
     if (pubErr) { setState({ kind: 'offline' }); return; }
     const pub = pubRows?.[0];
     if (!pub) { setState({ kind: 'missing' }); return; }
