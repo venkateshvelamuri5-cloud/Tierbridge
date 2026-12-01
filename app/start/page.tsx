@@ -3,7 +3,7 @@ import '../site.css';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { db, friendly, must, publicDb } from '@/lib/supabase';
+import { db, friendly, must, publicRpc, publicRpcOnce } from '@/lib/supabase';
 import { loginEmail, PRICE_PER_FLAT, TRIAL_MONTHS } from '@/lib/config';
 import { isAutofill, slugify, slugInput } from '@/lib/format';
 import { allNumbers, clone, duplicates, flatCount, Layout, LayoutEditor, numbersFor } from '@/components/LayoutEditor';
@@ -90,17 +90,17 @@ export default function Start() {
 
   useEffect(() => {
     // If the list can't be loaded, fall back to the built-in layouts so sign-up still works.
-    publicDb().rpc('public_templates').then(({ data, error }) => {
-      if (error || !data?.length) { if (error) console.error(error); setBuiltIn(true); setTemplates(BUILT_IN_TEMPLATES); }
+    publicRpc('public_templates').then(({ data, error }) => {
+      if (error || !data?.length) { setBuiltIn(true); setTemplates(BUILT_IN_TEMPLATES); }
       else setTemplates(data);
-    }, () => { setBuiltIn(true); setTemplates(BUILT_IN_TEMPLATES); });
+    });
   }, []);
   useEffect(() => {
     const s = slug.replace(/-+$/, '');
     if (!s) { setSlugFree(null); return; }
     setSlugFree(null); setSlugCheckFailed(false);
     const t = setTimeout(async () => {
-      const { data, error } = await publicDb().rpc('slug_available', { p_slug: s });
+      const { data, error } = await publicRpc('slug_available', { p_slug: s });
       setSlugFree(error ? null : !!data);
       if (error) setSlugCheckFailed(true);
     }, 300);
@@ -122,8 +122,8 @@ export default function Start() {
       if (!city.trim()) return 'Enter your city.';
       if (!slug) return 'Choose a sign-in link for your society.';
       if (slugFree === false) return 'That link is taken. Try adding your area, like sai-residency-mvp.';
-      if (slugCheckFailed) return 'Could not check the link. Check your connection and try again.';
-      if (slugFree !== true) return 'Checking the link. Try again in a moment.';
+      // If the check itself fails, carry on: sign-up refuses a taken link anyway and says so.
+      if (slugFree !== true && !slugCheckFailed) return 'Checking the link. Try again in a moment.';
     }
     if (s >= 2) {
       if (!v('flat')) return 'Choose your flat.';
@@ -157,7 +157,7 @@ export default function Start() {
     const v = (k: string) => String(f.get(k) || '').trim();
     setErr(''); setBusy(true);
     try {
-      const res = must(await publicDb().rpc('self_signup', {
+      const res = must(await publicRpcOnce('self_signup', {
         p_name: name.trim(), p_slug: slug.replace(/-+$/, ''), p_city: city.trim(), p_template: (!builtIn && tpl?.id) || null, p_layout: layout,
         p_my_flat: v('flat'), p_password: v('p1'), p_full_name: v('full_name'), p_phone: v('phone'), p_email: v('email') || null,
       })) as any[];
@@ -166,7 +166,14 @@ export default function Start() {
       await db().auth.signOut({ scope: 'local' }).catch(() => {});
       must(await db().auth.signInWithPassword({ email: loginEmail(r.slug, r.login_id), password: v('p1') }) as any);
       router.push(`/${r.slug}?welcome=1`);
-    } catch (e2) { setErr(friendly(e2)); setBusy(false); }
+    } catch (e2: any) {
+      console.error(e2);
+      setBusy(false);
+      if (/already taken|societies_slug|duplicate key/i.test(`${e2?.message} ${e2?.details}`)) {
+        setSlugFree(false); go(1); setErr('That sign-in link is taken. Try adding your area, like sai-residency-mvp.'); return;
+      }
+      setErr(friendly(e2));
+    }
   }
 
   const choose = (t: any) => {
@@ -245,7 +252,7 @@ export default function Start() {
                     {slugFree === true && <span className="st-ok">✓ available</span>}
                     {slugFree === false && <span className="st-bad">✗ taken, try adding your area</span>}
                     {slugFree === null && !slugCheckFailed && <span>checking…</span>}
-                    {slugCheckFailed && <span className="st-bad">couldn’t check, try again</span>}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}
+                    {slugCheckFailed && <span>we’ll confirm it’s free when you finish</span>}</> : 'Filled in from the name. Lowercase letters, numbers and hyphens.'}
                 </p>
               </div>
             </section>

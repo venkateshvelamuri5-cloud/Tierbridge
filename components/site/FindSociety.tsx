@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { publicDb } from '@/lib/supabase';
+import { publicRpc } from '@/lib/supabase';
 import { Icon } from './kit';
 
 type Hit = { slug: string; name: string; city: string };
@@ -26,7 +26,7 @@ export function FindSociety({ compact = false, autoFocus = false }: { compact?: 
     setBusy(true);
     let live = true;
     const t = setTimeout(async () => {
-      const { data, error } = await publicDb().rpc('search_societies', { q: term });
+      const { data, error } = await publicRpc('search_societies', { q: term });
       if (!live) return;
       setBusy(false); setFailed(!!error);
       setHits(error ? null : ((data || []) as any[]).map((r) => ({ slug: r.slug, name: r.name, city: r.city })));

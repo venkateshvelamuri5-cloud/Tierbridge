@@ -28,6 +28,28 @@ export function publicDb() {
   return anon;
 }
 
+// Calls a public database function. If the sessionless call fails, tries once more with
+// the normal client, so a problem with either one doesn't block sign-up or search.
+export async function publicRpc(fn: string, args: Record<string, any> = {}): Promise<{ data: any; error: any }> {
+  const first = await publicDb().rpc(fn, args).then((r) => r, (e) => ({ data: null, error: e }));
+  if (!first.error) return first;
+  console.error(`${fn} failed`, first.error);
+  const second = await db().rpc(fn, args).then((r) => r, (e) => ({ data: null, error: e }));
+  if (second.error) console.error(`${fn} failed again`, second.error);
+  return second.error ? first : second;
+}
+
+// For a function that changes data: retries with the normal client only when the request
+// never ran (network or API error), never after the database itself refused it.
+export async function publicRpcOnce(fn: string, args: Record<string, any>): Promise<{ data: any; error: any }> {
+  const first = await publicDb().rpc(fn, args).then((r) => r, (e) => ({ data: null, error: e }));
+  const ranInDb = first.error?.code && !/^PGRST/.test(first.error.code);
+  if (!first.error || ranInDb) return first;
+  console.error(`${fn} failed`, first.error);
+  const second = await db().rpc(fn, args).then((r) => r, (e) => ({ data: null, error: e }));
+  return second;
+}
+
 // True when the server rejected the saved sign-in (expired, revoked or from an old key).
 export const isAuthError = (e: any) => /JWT|jwt|Invalid Refresh Token|refresh_token|401|PGRST30/.test(`${e?.message || ''} ${e?.code || ''} ${e?.status || ''}`);
 
