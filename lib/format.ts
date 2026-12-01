@@ -3,6 +3,7 @@ export const inr = (n: any) => inrFmt.format(Number(n) || 0);
 const pad = (n: number) => String(n).padStart(2, '0');
 export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 export const monthOf = (iso: string) => `${String(iso).slice(0, 7)}-01`;
+export const ordinal = (n: number) => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
 export const thisMonth = () => monthOf(todayISO());
 export const addMonths = (m: string, k: number) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`; };
 export const monthLabel = (m: string, long = false) => new Date(m.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { month: long ? 'long' : 'short', year: 'numeric' });

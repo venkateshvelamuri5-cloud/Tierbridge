@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { db, must } from './supabase';
-import { addMonths, monthOf, monthsBetween, thisMonth } from './format';
+import { addMonths, monthOf, monthsBetween, thisMonth, todayISO } from './format';
 import { BUCKET } from './config';
 
 export type Society = {
@@ -90,7 +90,8 @@ export function SocietyProvider({ initial, userId, children }: { initial: Data; 
       - sum(expenses.filter((e) => e.status === 'approved' && monthOf(e.spent_on) <= m));
     const expectedIn = (m: string) => units.reduce((a, u) => a + (rateFor(u.id, m) || 0), 0);
     const trackedMonths = () => monthsBetween(society.start_month, thisMonth());
-    const today = new Date().toISOString().slice(0, 10);
+    // The visitor's own date (India), not UTC, so a trial doesn't end 5½ hours early or late.
+    const today = todayISO();
     const writable = society.status === 'active' ? (society.paid_until || today) >= today
       : society.status === 'trial' ? society.trial_ends_on >= today : false;
     const who = (id?: string | null) => (id && names[id]) || '—';

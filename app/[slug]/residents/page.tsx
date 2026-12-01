@@ -71,7 +71,7 @@ export default function Residents() {
         </section>
       )}
       <section className="panel">
-        <div className="table-wrap"><table>
+        <div className="table-wrap"><table className="res-table">
           <thead><tr><th>Flat</th><th>Owner</th><th>Tenant</th><th></th></tr></thead>
           <tbody>{rows.map((u) => {
             const o = s.residents.find((r) => r.unit_id === u.id && r.role === 'owner');
@@ -83,8 +83,8 @@ export default function Residents() {
                 <td><b>{u.number}</b><div className="small muted">{u.has_tenant ? 'Rented' : 'Owner-occupied'}{plan ? ` · ${plan.name}` : ''}</div>
                   {adm && s.writable && s.plans.length > 1 && <select aria-label={`Plan for flat ${u.number}`} value={u.plan_id || ''} onChange={(e) => setPlan(u.id, e.target.value)} style={{ marginTop: 6, minHeight: 36, padding: '4px 8px' }}><option value="">No plan</option>{s.plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
                 </td>
-                <td>{person(o)}</td>
-                <td>{u.has_tenant || adm ? person(t) : <span className="muted small">—</span>}</td>
+                <td data-label="Owner">{person(o)}</td>
+                <td data-label="Tenant">{u.has_tenant || adm ? person(t) : <span className="muted small">—</span>}</td>
                 <td><div className="btn-row">
                   {s.writable && (adm || myFlatOwner) && <button className="btn small" disabled={busy} onClick={() => toggleTenant(u.id, u.has_tenant)}>{u.has_tenant ? 'Mark owner-occupied' : 'Mark as rented'}</button>}
                   {s.writable && (adm || myFlatOwner) && t && <button className="btn small" onClick={() => setReset(t)}>Reset tenant password</button>}
