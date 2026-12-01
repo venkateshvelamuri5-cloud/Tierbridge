@@ -2,12 +2,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSociety } from '@/lib/society';
-import { dateLabel, inr, thisMonth, waLink } from '@/lib/format';
+import { dateLabel, inr, ordinal, thisMonth, waLink } from '@/lib/format';
 
 const sentKey = (id: string) => `tb-welcome-sent-${id}`;
 const hideKey = (id: string) => `tb-setup-hidden-${id}`;
 const read = (k: string) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
-const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const write = (k: string) => { try { localStorage.setItem(k, '1'); } catch { /* private window */ } };
 
 /** The message an admin posts in the society's WhatsApp group. */

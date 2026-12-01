@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { counts, sum, useSociety } from '@/lib/society';
-import { addMonths, inr, monthLabel, monthsBetween, thisMonth, timeLabel, dateLabel } from '@/lib/format';
+import { addMonths, inr, monthLabel, monthsBetween, thisMonth, timeLabel, dateLabel, todayISO } from '@/lib/format';
 import { db } from '@/lib/supabase';
 import { MonthPicker } from '@/components/ui';
 import { Building } from '@/components/Building';
@@ -22,7 +22,7 @@ export default function Home() {
     const c = db();
     c.from('notices').select('id,title,pinned,created_at,expires_on').eq('society_id', s.society.id)
       .order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(4)
-      .then(({ data }) => setNotices((data || []).filter((n) => !n.expires_on || n.expires_on >= new Date().toISOString().slice(0, 10))));
+      .then(({ data }) => setNotices((data || []).filter((n) => !n.expires_on || n.expires_on >= todayISO())));
     if (s.isAdmin) c.from('activity_log').select('*').eq('society_id', s.society.id).order('at', { ascending: false }).limit(6).then(({ data }) => setLog(data || []));
   }, [s.society.id, s.isAdmin]);
 
@@ -39,6 +39,7 @@ export default function Home() {
 
   return (
     <>
+      <h1 className="sr-only">{s.society.name}</h1>
       <SetupChecklist firstVisit={welcome} />
       {!s.rates.length && !s.isAdmin && <p className="note" style={{ marginBottom: 16 }}>The admins haven’t set the maintenance amount yet.</p>}
       {myStatus && (myStatus === 'unpaid' || myStatus === 'rejected') && s.rates.length > 0 && (

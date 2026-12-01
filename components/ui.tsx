@@ -1,5 +1,5 @@
 'use client';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { friendly } from '@/lib/supabase';
 import { addMonths, monthLabel, monthsBetween, thisMonth } from '@/lib/format';
 
@@ -35,13 +35,14 @@ export function useRun() {
 /* ---------- modal ---------- */
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (open && !d.open) d.showModal(); if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} aria-labelledby="modal-title">
-      {open && <div className="modal-body"><h2 id="modal-title">{title}</h2>{children}</div>}
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} aria-labelledby={titleId}>
+      {open && <div className="modal-body"><h2 id={titleId}>{title}</h2>{children}</div>}
     </dialog>
   );
 }

@@ -114,7 +114,7 @@ input[type=file] { width: 100%; padding: 10px; border: 1px dashed rgba(16,35,48,
 .badge.bad { background: var(--bad-soft); color: var(--bad); }
 .badge.info { background: var(--info-soft); color: var(--info); }
 .badge.quiet { background: rgba(16,35,48,.07); color: var(--ink-2); }
-.badge.brand { background: var(--brand-soft); color: var(--brand); }
+.badge.brand { background: var(--brand-soft); color: var(--brand); display: inline-flex; margin-right: 0; font-size: .8rem; font-weight: 600; gap: 4px; } /* .brand is also the header logo class */
 
 /* tables and lists */
 .table-wrap { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
@@ -239,6 +239,14 @@ dialog::backdrop { background: rgba(16, 35, 48, .35); backdrop-filter: blur(4px)
   .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .stat-row > div { padding: 10px; }
   .stat-row b { font-size: 1.05rem; }
+}
+/* Residents: one card per flat on phones, so the action buttons aren't hidden off to the right. */
+@media (max-width: 720px) {
+  .res-table thead { display: none; }
+  .res-table, .res-table tbody, .res-table tr, .res-table td { display: block; width: 100%; }
+  .res-table tr { padding: 14px 0; border-bottom: 1px solid var(--line, rgba(16,35,48,.1)); }
+  .res-table td { border: 0; padding: 4px 0; }
+  .res-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); margin-top: 6px; }
 }
 @media (max-width: 380px) { .stat-row { grid-template-columns: 1fr; } }
 
