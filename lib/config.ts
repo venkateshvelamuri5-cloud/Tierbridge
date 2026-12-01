@@ -25,6 +25,6 @@ export const BILLING = {
 export const TRIAL_MONTHS = 3;
 
 // Public half of the key pair that signs payment alerts (web push). Public by design;
-// the private half is VAPID_PRIVATE_KEY in Vercel. See supabase/migrations/005_payment_alerts.sql.
-export const VAPID_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || 'BPqFXIT8GJt9yIpngiYbVn778VFvZn7Nr_ZQD5TNv4FSnOJYVK3fEjADhKrg_I_iSE-yQqyWlA7NObfXzHr1jyw';
+// the private half is VAPID_PRIVATE_KEY. Both are set in Vercel. Empty means alerts are hidden.
+// See "Payment alerts" in the README.
+export const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';

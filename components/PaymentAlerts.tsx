@@ -74,7 +74,7 @@ export function usePaymentAlerts() {
     catch (e) { toast(friendly(e), true); } finally { setBusy(false); }
   };
 
-  return { state, busy, turnOn, turnOff, test, show: s.isAdmin && !!s.me };
+  return { state, busy, turnOn, turnOff, test, show: s.isAdmin && !!s.me && !!VAPID_PUBLIC_KEY };
 }
 
 function IosHint() {

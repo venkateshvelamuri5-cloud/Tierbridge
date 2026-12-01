@@ -51,7 +51,7 @@ Admins can turn on **Payment alerts** (My account, or the prompt on Payments). W
 To switch it on for the deployment:
 
 1. **Database:** run `supabase/migrations/005_payment_alerts.sql`, then the one-time `insert into tb.push_settings ...` at the bottom of that file with your site address (`https://<your-site>/api/push`) and a long random secret.
-2. **Vercel:** add `VAPID_PRIVATE_KEY` (pairs with `VAPID_PUBLIC_KEY` in `lib/config.ts`) and `PUSH_HOOK_SECRET` (the same secret as in step 1), then redeploy. To use your own key pair, run `npx web-push generate-vapid-keys` and set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` too.
+2. **Vercel:** make a key pair with `npx web-push generate-vapid-keys` (or any VAPID key generator), then add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (public key), `VAPID_PRIVATE_KEY` (private key) and `PUSH_HOOK_SECRET` (the same secret as in step 1), and redeploy. Until these are set, the alert options stay hidden.
 3. On a phone, sign in as an admin, turn alerts on in My account and tap **Send a test alert**.
 
 Until step 1 is done nothing is sent, and a push problem never stops a payment from being saved.
