@@ -6,7 +6,7 @@ import { C, F } from './theme';
 export function BrandLoading({ message }: { message?: string }) {
   return (
     <View style={st.wrap}>
-      <Logo size={88} bg="#FFFFFF" fg={C.brand} />
+      <Logo size={88} bg="#FFFFFF" body={C.brand} />
       <Text style={st.word}>Tierbridge</Text>
       <ActivityIndicator color="#FFFFFF" style={{ marginTop: 28 }} />
       {message ? <Text style={st.msg}>{message}</Text> : null}

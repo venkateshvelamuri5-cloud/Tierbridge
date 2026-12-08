@@ -18,7 +18,7 @@ export default function Welcome() {
     <View style={st.wrap}>
       <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <View style={st.brand}><Logo size={34} bg="#FFFFFF" fg={C.brand} /><Text style={st.brandWord}>Tierbridge</Text></View>
+        <View style={st.brand}><Logo size={34} bg="#FFFFFF" body={C.brand} /><Text style={st.brandWord}>Tierbridge</Text></View>
         <View style={st.art}>
           <View style={st.tower}>
             {LIT.map((floor, i) => (
