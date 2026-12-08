@@ -53,19 +53,19 @@ jobs:
         run: |
           VERSION=$(node -p "require('./app.json').expo.version")
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          cp android/app/build/outputs/apk/release/app-release.apk "../Tierbridge-$VERSION-test-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk ../tierbridge.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Tierbridge-${{ env.VERSION }}-test-${{ github.run_number }}
-          path: Tierbridge-*.apk
+          name: tierbridge-${{ env.VERSION }}-test-${{ github.run_number }}
+          path: tierbridge.apk
 
       - name: Publish a download page (GitHub release)
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "app-test-${{ github.run_number }}" Tierbridge-*.apk \
+          gh release create "app-test-${{ github.run_number }}" tierbridge.apk \
             --prerelease --target "${{ github.sha }}" \
             --title "Tierbridge app ${{ env.VERSION }} (test build ${{ github.run_number }})" \
             --notes "Test build for Android phones. Open this page on your phone, tap the .apk file, and allow installing from your browser when Android asks. Signed with a test key, not for the Play Store."
