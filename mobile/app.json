@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Tierbridge",
+    "slug": "tierbridge",
+    "scheme": "tierbridge",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F1F4F6",
+    "primaryColor": "#176475",
+    "description": "Apartment maintenance, out in the open: UPI payments, bills, dues, notices and complaints for every flat.",
+    "ios": {
+      "bundleIdentifier": "in.tierbridge.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Tierbridge uses the camera so you can photograph a bill, a receipt or a problem in the building.",
+        "NSPhotoLibraryUsageDescription": "Tierbridge uses your photos so you can attach a payment screenshot or a bill."
+      }
+    },
+    "android": {
+      "package": "in.tierbridge.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#176475",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["CAMERA"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#176475",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tierbridge uses your photos so you can attach a payment screenshot or a bill.",
+          "cameraPermission": "Tierbridge uses the camera so you can photograph a bill, a receipt or a problem in the building.",
+          "microphonePermission": false
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
